@@ -1,17 +1,16 @@
-"use client"; 
+"use client";
 
 import React, { useState, useEffect } from "react";
 
-export default function Carrossel({ title, images }) {
+export default function Carrossel({ title, images = [] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
-
-    if (!images || images.length === 0) return;
+    if (!images || images.length <= 1) return;
 
     const timer = setInterval(() => {
       setCurrentIndex((prevIndex) => (prevIndex + 1) % images.length);
-    }, 1500);
+    }, 4000);
 
     return () => clearInterval(timer);
   }, [images]);
@@ -23,8 +22,8 @@ export default function Carrossel({ title, images }) {
           key={index}
           style={{
             ...styles.background,
-            backgroundImage: `url(${imgSrc})`,
-            opacity: index === currentIndex ? 1 : 0, 
+            backgroundImage: `url("${encodeURI(imgSrc)}")`,
+            opacity: index === currentIndex ? 1 : 0,
           }}
         />
       ))}
@@ -42,12 +41,13 @@ const styles = {
   container: {
     position: "relative",
     width: "100%",
-    height: "400px", 
+    height: "400px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    marginTop: "70px", 
+    marginTop: "70px",
+    backgroundColor: "#222222",
   },
   background: {
     position: "absolute",
@@ -58,7 +58,7 @@ const styles = {
     backgroundSize: "cover",
     backgroundPosition: "center",
     backgroundRepeat: "no-repeat",
-    transition: "opacity 0.8s ease-in-out", 
+    transition: "opacity 0.8s ease-in-out",
     zIndex: 1,
   },
   overlay: {
@@ -67,7 +67,7 @@ const styles = {
     left: 0,
     width: "100%",
     height: "100%",
-    backgroundColor: "rgba(0, 0, 0, 0.3)", 
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
     zIndex: 2,
   },
   titleBox: {
@@ -84,5 +84,5 @@ const styles = {
     margin: 0,
     fontFamily: "'Poppins', sans-serif",
     letterSpacing: "1px",
-  }
+  },
 };
