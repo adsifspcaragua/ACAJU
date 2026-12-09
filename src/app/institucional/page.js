@@ -43,7 +43,7 @@ export default async function InstitucionalPage() {
             Reunimos trabalhos acadêmicos, livros, relatórios e documentos produzidos pela ACAJU e por parceiros. Este espaço registra nossa trajetória, dá transparência às ações e ajuda novas pesquisas sobre o território.
           </p>
           <div style={styles.introNote}>
-            Os materiais disponíveis podem ser consultados livremente. Documentos ainda em digitalização podem ser solicitados diretamente à associação.
+            Os materiais disponíveis podem ser consultados livremente. 
           </div>
         </header>
 
@@ -120,29 +120,29 @@ const styles = {
     flexGrow: 1,
   },
   introHeader: {
-    maxWidth: "600px",
+    maxWidth: "640px",
     margin: "0 auto 72px auto",
     display: "flex",
     flexDirection: "column",
-    gap: "18px",
+    gap: "20px",
   },
   introTitle: {
     margin: 0,
-    fontSize: "23px",
+    fontSize: "24px",
     lineHeight: "1.4",
     fontWeight: "600",
     color: "#740405",
   },
   introParagraph: {
     margin: 0,
-    fontSize: "14px",
+    fontSize: "15px",
     lineHeight: "1.65",
     color: "#4a4542",
   },
   introNote: {
     borderLeft: "2px solid #740405",
-    paddingLeft: "14px",
-    fontSize: "12px",
+    paddingLeft: "16px",
+    fontSize: "13px",
     lineHeight: "1.6",
     color: "#6a635f",
   },
@@ -157,7 +157,7 @@ const styles = {
   ctaText: {
     margin: 0,
     maxWidth: "460px",
-    fontSize: "14px",
+    fontSize: "15px",
     fontStyle: "italic",
     lineHeight: "1.55",
     color: "#740405",
@@ -166,7 +166,7 @@ const styles = {
     backgroundColor: "#740405",
     color: "#ffffff",
     textDecoration: "none",
-    fontSize: "12px",
+    fontSize: "13px",
     fontWeight: "600",
     padding: "12px 24px",
     borderRadius: "3px",

@@ -102,7 +102,7 @@ const styles = {
   },
   kicker: {
     display: "block",
-    fontSize: "10px",
+    fontSize: "11px",
     fontWeight: "700",
     letterSpacing: "1.6px",
     textTransform: "uppercase",
@@ -117,7 +117,7 @@ const styles = {
     letterSpacing: "-0.3px",
   },
   countText: {
-    fontSize: "12px",
+    fontSize: "13px",
     color: "#7a736e",
   },
   listContainer: {
@@ -149,24 +149,24 @@ const styles = {
   },
   docTitle: {
     margin: 0,
-    fontSize: "17px",
+    fontSize: "18px",
     fontWeight: "700",
     color: "#2b2725",
   },
   docDesc: {
     margin: 0,
     paddingLeft: "15px",
-    fontSize: "13px",
+    fontSize: "14px",
     lineHeight: "1.6",
     color: "#5a534f",
   },
   pdfCircle: {
-    width: "68px",
-    height: "68px",
+    width: "72px",
+    height: "72px",
     borderRadius: "50%",
     backgroundColor: "#4a0507",
     color: "#ffffff",
-    fontSize: "11px",
+    fontSize: "12px",
     fontWeight: "600",
     textDecoration: "none",
     display: "flex",
@@ -180,8 +180,9 @@ const styles = {
     cursor: "not-allowed",
   },
   emptyMessage: {
-    fontSize: "14px",
+    fontSize: "16px",
     color: "#6b7280",
-    padding: "32px 0",
+    padding: "40px 20px",
+    textAlign: "center",
   },
 };
