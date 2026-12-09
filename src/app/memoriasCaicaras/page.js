@@ -1,80 +1,54 @@
 import React from "react";
-import Link from "next/link";
 import NavbarACAJU from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import MemoriasList from "@/components/MemoriasList";
 
-export default function MemoriasPage() {
-  const memorias = [
-    {
-      id: "seu-ze",
-      nome: "Seu Zé do Rio",
-      papel: "Ancião & Pescador Artesanal",
-      citacao: "O rio conversa com a gente quando a gente aprende a escutar em silêncio.",
-      resumo: "Nasceu às margens do Juqueriquerê e dedicou mais de 60 anos à pesca artesanal. Guardião dos saberes da lida com o tainhão e Mestre do arrasto caiçara.",
-      foto: "/images/memorias/seu-ze.jpg",
-    },
-    {
-      id: "dona-maria",
-      nome: "Dona Maria Caiçara",
-      papel: "Guardiã de Tradições & Culinarista",
-      citacao: "A farinha boa é aquela feita com amor e cantoria no forno de lenha.",
-      resumo: "Cresceu ouvindo as histórias do porto e aprendeu desde criança a fazer farinha de mandioca e bolo de tapioca. Fundou o grupo de folia de reis do bairro Porto Novo.",
-      foto: "/images/memorias/dona-maria.jpg",
-    },
-    {
-      id: "mestre-benedito",
-      nome: "Mestre Benedito Canoeiro",
-      papel: "Mestre Artesão de Canoas",
-      citacao: "Cada guapuruvu tem uma canoa dentro dele; o artesão só tira o excesso.",
-      resumo: "Escultor de canoas de um pau só, Mestre Benedito mantém viva a arte ancestral de esculpir embarcações em troncos caídos na mata.",
-      foto: "/images/memorias/mestre-benedito.jpg",
-    },
-  ];
+async function getMemorias() {
+  try {
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const res = await fetch(`${baseUrl}/api/memorias`, {
+      cache: "no-store",
+    });
+
+    if (!res.ok) return [];
+
+    const data = await res.json();
+    return Array.isArray(data) ? data : data.memorias || [];
+  } catch {
+    return [];
+  }
+}
+
+export default async function MemoriasPage() {
+  const memorias = await getMemorias();
 
   return (
     <div style={styles.container}>
       <NavbarACAJU />
 
       <section style={styles.heroSection}>
-        <div style={styles.heroContent}>
-          <span style={styles.heroBadge}>DEPOIMENTOS & HISTÓRIAS VIVAS</span>
+        <div style={styles.heroOverlay} />
+        <div style={styles.heroTitleContainer}>
           <h1 style={styles.heroTitle}>Memórias Caiçaras</h1>
-          <p style={styles.heroSubtitle}>
-            Histórias, vozes e saberes daqueles que guardam a identidade do nosso território e do Rio Juqueriquerê.
-          </p>
         </div>
       </section>
 
       <main style={styles.mainContent}>
-        <div style={styles.gridContainer}>
-          {memorias.map((p) => (
-            <div key={p.id} style={styles.cardMemoria}>
-              <div style={styles.avatarContainer}>
-                <div 
-                  style={{
-                    ...styles.avatarImage,
-                    backgroundImage: `url(${p.foto || '/images/avatar-placeholder.jpg'})`
-                  }} 
-                />
-              </div>
+        <header style={styles.introHeader}>
+          <h2 style={styles.introTitle}>
+            Antes das pontes, das ruas e dos condomínios, o Rio Juqueriquerê já era caminho, mesa e morada.
+          </h2>
+          <p style={styles.introParagraph}>
+            Foi nas suas margens que famílias caiçaras construíram uma vida inteira de pesca, canoa e mutirão. Essa memória mora em quem viveu e precisa ser registrada para continuar atravessando gerações.
+          </p>
+          <div style={styles.introNote}>
+            Escolha um nome abaixo, leia o começo da história e abra o restante quando quiser.
+            <br />
+            Cada lembrança foi compartilhada por quem viveu o território.
+          </div>
+        </header>
 
-              <div style={styles.cardHeader}>
-                <span style={styles.papelBadge}>{p.papel}</span>
-                <h2 style={styles.nomeText}>{p.nome}</h2>
-              </div>
-
-              <blockquote style={styles.quoteBox}>
-                “{p.citacao}”
-              </blockquote>
-
-              <p style={styles.resumoText}>{p.resumo}</p>
-
-              <Link href={`/memorias/${p.id}`} style={styles.btnOuvirHistoria}>
-                Ouvir a história completa &rarr;
-              </Link>
-            </div>
-          ))}
-        </div>
+        <MemoriasList memorias={memorias} />
       </main>
 
       <Footer />
@@ -86,138 +60,82 @@ const styles = {
   container: {
     width: "100%",
     minHeight: "100vh",
-    backgroundColor: "#f8f5f0",
+    backgroundColor: "#f8f4ef",
     display: "flex",
     flexDirection: "column",
+    color: "#3a3532",
   },
   heroSection: {
-    backgroundColor: "#740405",
-    color: "#ffffff",
-    textAlign: "center",
-    paddingTop: "140px",
-    paddingBottom: "60px",
-    paddingLeft: "20px",
-    paddingRight: "20px",
-    width: "100%",
-    boxSizing: "border-box",
-  },
-  heroContent: {
-    maxWidth: "700px",
-    margin: "0 auto",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "12px",
-  },
-  heroBadge: {
-    fontSize: "12px",
-    fontWeight: "bold",
-    letterSpacing: "2px",
-    color: "rgba(255, 255, 255, 0.8)",
-  },
-  heroTitle: {
-    fontSize: "42px",
-    fontWeight: "bold",
-    margin: 0,
-    letterSpacing: "-0.5px",
-  },
-  heroSubtitle: {
-    fontSize: "16px",
-    lineHeight: "1.6",
-    color: "rgba(255, 255, 255, 0.9)",
-    margin: 0,
-    fontWeight: "300",
-  },
-  mainContent: {
-    maxWidth: "1050px",
-    width: "100%",
-    margin: "0 auto",
-    padding: "60px 20px 100px 20px",
-    boxSizing: "border-box",
-    flexGrow: 1,
-  },
-  gridContainer: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-    gap: "32px",
-  },
-  cardMemoria: {
-    backgroundColor: "#ffffff",
-    borderRadius: "12px",
-    padding: "36px 28px 28px 28px",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    textAlign: "center",
-    boxShadow: "0 6px 18px rgba(116, 4, 5, 0.06)",
-    border: "1px solid rgba(116, 4, 5, 0.08)",
     position: "relative",
-    transition: "transform 0.2s ease, box-shadow 0.2s ease",
-  },
-  avatarContainer: {
-    width: "110px",
-    height: "110px",
-    borderRadius: "50%",
-    padding: "4px",
-    backgroundColor: "#ffffff",
-    border: "2px solid #740405",
-    marginBottom: "16px",
-    boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
-  },
-  avatarImage: {
     width: "100%",
-    height: "100%",
-    borderRadius: "50%",
+    height: "360px",
+    backgroundImage: "url('/images/barcos-caicara.jpg')",
     backgroundSize: "cover",
     backgroundPosition: "center",
-    backgroundColor: "#e5e7eb",
-  },
-  cardHeader: {
     display: "flex",
-    flexDirection: "column",
     alignItems: "center",
-    gap: "4px",
-    marginBottom: "16px",
+    justifyContent: "center",
+    paddingTop: "105px",
+    boxSizing: "border-box",
   },
-  papelBadge: {
-    fontSize: "11px",
+  heroOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    backgroundColor: "rgba(0, 0, 0, 0.25)",
+    zIndex: 1,
+  },
+  heroTitleContainer: {
+    position: "relative",
+    zIndex: 2,
+    backgroundColor: "#740405",
+    padding: "16px 48px",
+    borderRadius: "2px",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+  },
+  heroTitle: {
+    fontSize: "38px",
     fontWeight: "bold",
-    textTransform: "uppercase",
-    letterSpacing: "1px",
-    color: "#740405",
-    backgroundColor: "#f2e8e3",
-    padding: "4px 12px",
-    borderRadius: "12px",
+    color: "#ffffff",
+    margin: 0,
+    letterSpacing: "-0.5px",
+    textAlign: "center",
   },
-  nomeText: {
-    fontSize: "22px",
-    fontWeight: "bold",
-    color: "#222222",
-    margin: "6px 0 0 0",
-  },
-  quoteBox: {
-    fontSize: "15px",
-    fontStyle: "italic",
-    color: "#740405",
-    lineHeight: "1.5",
-    margin: "0 0 16px 0",
-    padding: "0 10px",
-    fontWeight: "500",
-  },
-  resumoText: {
-    fontSize: "14px",
-    lineHeight: "1.6",
-    color: "#555555",
-    margin: "0 0 24px 0",
+  mainContent: {
+    width: "100%",
+    maxWidth: "980px",
+    margin: "0 auto",
+    padding: "70px 24px 110px 24px",
+    boxSizing: "border-box",
     flexGrow: 1,
   },
-  btnOuvirHistoria: {
+  introHeader: {
+    maxWidth: "640px",
+    margin: "0 auto 70px auto",
+    display: "flex",
+    flexDirection: "column",
+    gap: "20px",
+  },
+  introTitle: {
+    margin: 0,
+    fontSize: "24px",
+    lineHeight: "1.4",
+    fontWeight: "600",
     color: "#740405",
-    fontSize: "14px",
-    fontWeight: "bold",
-    textDecoration: "none",
-    borderBottom: "1.5px solid #740405",
-    paddingBottom: "2px",
-    transition: "opacity 0.2s",
+  },
+  introParagraph: {
+    margin: 0,
+    fontSize: "15px",
+    lineHeight: "1.65",
+    color: "#4a4542",
+  },
+  introNote: {
+    borderLeft: "2px solid #740405",
+    paddingLeft: "16px",
+    fontSize: "13px",
+    lineHeight: "1.6",
+    color: "#6a635f",
   },
 };
