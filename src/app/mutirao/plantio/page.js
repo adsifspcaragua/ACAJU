@@ -159,7 +159,7 @@ const dadosPlantiosRecentes = [
   },
   {
     id: 5,
-    image: "/carrossel/limpeza1.jpeg",
+    image: "/carrossel/plantio5.jpeg",
     badge: "Ação recente",
     title: "Acompanhamento das mudas plantadas",
     description:

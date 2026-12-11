@@ -128,7 +128,7 @@ const dadosMutirao = [
   },
   {
     id: 2,
-    image: "/carrossel/plantio1.jpeg",
+    image: "/carrossel/limpeza2.jpeg",
     title: "Cuidado das margens do Juqueriquerê",
     description:
       "A comunidade percorreu as margens do rio para retirar materiais descartados e fortalecer a conscientização ambiental no território.",
@@ -137,7 +137,7 @@ const dadosMutirao = [
   },
   {
     id: 3,
-    image: "/carrossel/plantio2.jpeg",
+    image: "/carrossel/limpeza3.jpeg",
     title: "Mobilização no bairro Porto Novo",
     description:
       "Moradores e coletivos parceiros participaram de uma ação conjunta de limpeza e cuidado dos espaços de convivência da comunidade.",
@@ -146,7 +146,7 @@ const dadosMutirao = [
   },
   {
     id: 4,
-    image: "/carrossel/plantio3.jpeg",
+    image: "/carrossel/limpeza6.jpeg",
     title: "Coleta e triagem de resíduos",
     description:
       "O mutirão promoveu a separação dos materiais recolhidos e o diálogo sobre consumo responsável, descarte correto e reciclagem.",
@@ -155,7 +155,7 @@ const dadosMutirao = [
   },
   {
     id: 5,
-    image: "/carrossel/plantio4.jpeg",
+    image: "/carrossel/limpeza5.jpeg",
     title: "Ação conjunta pelo oceano",
     description:
       "A mobilização conectou o cuidado da praia, do mangue e do rio em defesa dos ecossistemas costeiros e dos bens comuns caiçaras.",
