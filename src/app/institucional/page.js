@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import NavbarACAJU from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Carrossel from "@/components/Carrossel";
 import InstitucionalList from "@/components/InstitucionalList";
 
 async function getItensInstitucionais() {
@@ -23,16 +24,76 @@ async function getItensInstitucionais() {
 export default async function InstitucionalPage() {
   const itens = await getItensInstitucionais();
 
+  const imagensBanner = [
+    "/carrossel/institucional1.jpeg",
+    "/carrossel/institucional2.jpeg",
+    "/carrossel/institucional3.jpeg",
+  ];
+
   return (
     <div style={styles.container}>
       <NavbarACAJU />
 
-      <section style={styles.heroSection}>
-        <div style={styles.heroOverlay} />
-        <div style={styles.heroTitleContainer}>
-          <h1 style={styles.heroTitle}>Institucional</h1>
-        </div>
-      </section>
+      <div className="carrossel-institucional">
+        <Carrossel title="Institucional" images={imagensBanner} />
+      </div>
+
+      <style>{`
+        /* Padrão geral */
+        .carrossel-institucional img {
+          object-fit: cover !important;
+        }
+
+        /* =========================================================
+           AJUSTE INDIVIDUAL: institucional1.jpeg
+           - object-position: 0% (topo) | 50% (centro) | 100% (base)
+           - scale / background-size: 1 (normal) | 0.9 / 90% (menos zoom)
+           ========================================================= */
+        .carrossel-institucional img[src*="institucional1.jpeg"] {
+          object-fit: cover !important;
+          object-position: center 60% !important;
+          transform: scale(1) !important;
+          background-color: #1a1a1a !important;
+        }
+        .carrossel-institucional div[style*="institucional1.jpeg"] {
+          background-size: 100% auto !important;
+          background-repeat: no-repeat !important;
+          background-position: center 60% !important;
+          background-color: #1a1a1a !important;
+        }
+
+        /* =========================================================
+           AJUSTE INDIVIDUAL: institucional2.jpeg
+           ========================================================= */
+        .carrossel-institucional img[src*="institucional2.jpeg"] {
+          object-fit: cover !important;
+          object-position: center 40% !important;
+          transform: scale(1) !important;
+          background-color: #1a1a1a !important;
+        }
+        .carrossel-institucional div[style*="institucional2.jpeg"] {
+          background-size: 100% auto !important;
+          background-repeat: no-repeat !important;
+          background-position: center 40% !important;
+          background-color: #1a1a1a !important;
+        }
+
+        /* =========================================================
+           AJUSTE INDIVIDUAL: institucional3.jpeg
+           ========================================================= */
+        .carrossel-institucional img[src*="institucional3.jpeg"] {
+          object-fit: cover !important;
+          object-position: center 50% !important;
+          transform: scale(1) !important;
+          background-color: #1a1a1a !important;
+        }
+        .carrossel-institucional div[style*="institucional3.jpeg"] {
+          background-size: 100% auto !important;
+          background-repeat: no-repeat !important;
+          background-position: center 50% !important;
+          background-color: #1a1a1a !important;
+        }
+      `}</style>
 
       <main style={styles.mainContent}>
         <header style={styles.introHeader}>
@@ -43,7 +104,7 @@ export default async function InstitucionalPage() {
             Reunimos trabalhos acadêmicos, livros, relatórios e documentos produzidos pela ACAJU e por parceiros. Este espaço registra nossa trajetória, dá transparência às ações e ajuda novas pesquisas sobre o território.
           </p>
           <div style={styles.introNote}>
-            Os materiais disponíveis podem ser consultados livremente. 
+            Os materiais disponíveis podem ser consultados livremente.
           </div>
         </header>
 
@@ -72,44 +133,6 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     color: "#3a3532",
-  },
-  heroSection: {
-    position: "relative",
-    width: "100%",
-    height: "360px",
-    backgroundImage: "url('/images/barcos-caicara.jpg')",
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: "105px",
-    boxSizing: "border-box",
-  },
-  heroOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-    backgroundColor: "rgba(0, 0, 0, 0.25)",
-    zIndex: 1,
-  },
-  heroTitleContainer: {
-    position: "relative",
-    zIndex: 2,
-    backgroundColor: "#740405",
-    padding: "16px 48px",
-    borderRadius: "2px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
-  },
-  heroTitle: {
-    fontSize: "38px",
-    fontWeight: "bold",
-    color: "#ffffff",
-    margin: 0,
-    letterSpacing: "-0.5px",
-    textAlign: "center",
   },
   mainContent: {
     width: "100%",

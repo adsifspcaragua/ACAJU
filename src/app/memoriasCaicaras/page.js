@@ -1,6 +1,7 @@
 import React from "react";
 import NavbarACAJU from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Carrossel from "@/components/Carrossel";
 import MemoriasList from "@/components/MemoriasList";
 
 async function getMemorias() {
@@ -22,16 +23,46 @@ async function getMemorias() {
 export default async function MemoriasPage() {
   const memorias = await getMemorias();
 
+  const imagensBanner = [
+    //"/carrossel/memorias1.jpeg",
+    "/carrossel/memorias2.jpeg",
+    "/carrossel/memorias3.jpeg",
+  ];
+
   return (
     <div style={styles.container}>
       <NavbarACAJU />
 
-      <section style={styles.heroSection}>
-        <div style={styles.heroOverlay} />
-        <div style={styles.heroTitleContainer}>
-          <h1 style={styles.heroTitle}>Memórias Caiçaras</h1>
-        </div>
-      </section>
+      <div className="carrossel-memorias">
+        <Carrossel
+          title="Memórias Caiçaras"
+          images={imagensBanner}
+        />
+      </div>
+
+      <style>{`
+        /* Padrão geral */
+        .carrossel-memorias img {
+          object-fit: cover !important;
+        }
+
+
+        /* Ajuste individual: memorias2.jpeg */
+        .carrossel-memorias img[src*="memorias2.jpeg"] {
+          object-position: center 10% !important;
+        }
+        .carrossel-memorias div[style*="memorias2.jpeg"] {
+          background-position: center 10% !important;
+        }
+
+        /* Ajuste individual: memorias3.jpeg */
+        .carrossel-memorias img[src*="memorias3.jpeg"] {
+          object-position: center 45% !important;
+        }
+        .carrossel-memorias div[style*="memorias3.jpeg"] {
+          background-position: center 45% !important;
+        }
+      `}</style>
 
       <main style={styles.mainContent}>
         <header style={styles.introHeader}>
@@ -64,44 +95,6 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     color: "#3a3532",
-  },
-  heroSection: {
-    position: "relative",
-    width: "100%",
-    height: "360px",
-    backgroundImage: "url('/images/barcos-caicara.jpg')",
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: "105px",
-    boxSizing: "border-box",
-  },
-  heroOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-    backgroundColor: "rgba(0, 0, 0, 0.25)",
-    zIndex: 1,
-  },
-  heroTitleContainer: {
-    position: "relative",
-    zIndex: 2,
-    backgroundColor: "#740405",
-    padding: "16px 48px",
-    borderRadius: "2px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
-  },
-  heroTitle: {
-    fontSize: "38px",
-    fontWeight: "bold",
-    color: "#ffffff",
-    margin: 0,
-    letterSpacing: "-0.5px",
-    textAlign: "center",
   },
   mainContent: {
     width: "100%",

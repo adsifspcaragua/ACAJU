@@ -170,9 +170,9 @@ const dadosPlantiosRecentes = [
 
 export default function MutiraoPlantio() {
   const imagensBanner = [
-    "/carrossel/plantio1.jpeg",
-    "/carrossel/plantio2.jpeg",
-    "/carrossel/plantio3.jpeg",
+    //"/carrossel/plantio1.jpeg",
+    //"/carrossel/plantio2.jpeg",
+    //"/carrossel/plantio3.jpeg",
     "/carrossel/plantio4.jpeg",
   ];
 
@@ -180,7 +180,48 @@ export default function MutiraoPlantio() {
     <div style={styles.container}>
       <Navbar />
 
-      <Carrossel title="Mutirão de Plantio" images={imagensBanner} />
+      <div className="carrossel-plantio">
+        <Carrossel title="Mutirão de Plantio" images={imagensBanner} />
+      </div>
+
+      <style>{`
+        /* Padrão geral */
+        .carrossel-plantio img {
+          object-fit: cover !important;
+        }
+
+        /* Ajuste individual: plantio1.jpeg */
+        .carrossel-plantio img[src*="plantio1.jpeg"] {
+          object-position: center 50% !important;
+        }
+        .carrossel-plantio div[style*="plantio1.jpeg"] {
+          background-position: center 50% !important;
+        }
+
+        /* Ajuste individual: plantio2.jpeg */
+        .carrossel-plantio img[src*="plantio2.jpeg"] {
+          object-position: center 50% !important;
+        }
+        .carrossel-plantio div[style*="plantio2.jpeg"] {
+          background-position: center 50% !important;
+        }
+
+        /* Ajuste individual: plantio3.jpeg */
+        .carrossel-plantio img[src*="plantio3.jpeg"] {
+          object-position: center 50% !important;
+        }
+        .carrossel-plantio div[style*="plantio3.jpeg"] {
+          background-position: center 50% !important;
+        }
+
+        /* Ajuste individual: plantio4.jpeg */
+        .carrossel-plantio img[src*="plantio4.jpeg"] {
+          object-position: center 45% !important;
+        }
+        .carrossel-plantio div[style*="plantio4.jpeg"] {
+          background-position: center 45% !important;
+        }
+      `}</style>
 
       <main style={styles.mainContent}>
         <p style={styles.paragraph}>

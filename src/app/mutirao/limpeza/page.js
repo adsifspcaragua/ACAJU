@@ -166,14 +166,48 @@ const dadosMutirao = [
 
 export default function MutiraoLimpeza() {
   const imagensBanner = [
-    "/carrossel/limpeza1.jpeg",
+    "/carrossel/limpeza3.jpeg",
+    "/carrossel/limpeza4.jpeg",
+    "/carrossel/limpeza7.jpeg",
+
   ];
 
   return (
     <div style={styles.container}>
       <Navbar />
 
-      <Carrossel title="Mutirão de Limpeza" images={imagensBanner} />
+      <div className="carrossel-limpeza">
+        <Carrossel title="Mutirão de Limpeza" images={imagensBanner} />
+      </div>
+
+      <style>{`
+        /* Padrão geral */
+        .carrossel-limpeza img {
+          object-fit: cover !important;
+        }
+
+        /* Ajuste individual: limpeza3.jpeg */
+        .carrossel-limpeza img[src*="limpeza3.jpeg"] {
+          object-position: center 40% !important;
+        }
+        .carrossel-limpeza div[style*="limpeza3.jpeg"] {
+          background-position: center 40% !important;
+        }
+           /* Ajuste individual: limpeza4.jpeg */
+        .carrossel-limpeza img[src*="limpeza4.jpeg"] {
+          object-position: center 60% !important;
+        }
+        .carrossel-limpeza div[style*="limpeza4.jpeg"] {
+          background-position: center 60% !important;
+        }
+           /* Ajuste individual: limpeza7.jpeg */
+        .carrossel-limpeza img[src*="limpeza7.jpeg"] {
+          object-position: center 40% !important;
+        }
+        .carrossel-limpeza div[style*="limpeza7.jpeg"] {
+          background-position: center 40% !important;
+        }
+      `}</style>
 
       <main style={styles.mainContent}>
         <div style={styles.definitionCard}>

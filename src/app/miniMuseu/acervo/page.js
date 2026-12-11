@@ -87,12 +87,24 @@ export default function AcervoPage() {
       </div>
 
       <style>{`
+        /* Padrão geral */
         .carrossel-acervo img {
           object-fit: cover !important;
-          object-position: center 50% !important;
         }
 
-        .carrossel-acervo div {
+        /* Ajuste individual: acervo1.jpeg */
+        .carrossel-acervo img[src*="acervo1.jpeg"] {
+          object-position: center 45% !important;
+        }
+        .carrossel-acervo div[style*="acervo1.jpeg"] {
+          background-position: center 45% !important;
+        }
+
+        /* Ajuste individual: acervo4.jpeg */
+        .carrossel-acervo img[src*="acervo4.jpeg"] {
+          object-position: center 50% !important;
+        }
+        .carrossel-acervo div[style*="acervo4.jpeg"] {
           background-position: center 50% !important;
         }
       `}</style>
