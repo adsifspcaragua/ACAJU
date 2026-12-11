@@ -17,9 +17,28 @@ export default async function NoticiasPage() {
         </div>
       </section>
 
-      <main style={styles.mainContent}>
+      <main style={styles.mainContent} className="noticias-cards-wrapper">
         <NoticiasList noticias={noticias} />
       </main>
+
+      <style>{`
+        .noticias-cards-wrapper img {
+          width: 340px !important;
+          min-width: 340px !important;
+          height: 240px !important;
+          object-fit: cover !important;
+          object-position: center !important;
+          display: block;
+        }
+
+        @media (max-width: 768px) {
+          .noticias-cards-wrapper img {
+            width: 100% !important;
+            min-width: 100% !important;
+            height: 220px !important;
+          }
+        }
+      `}</style>
 
       <Footer />
     </div>
