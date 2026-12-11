@@ -61,7 +61,6 @@ export default function ParceirosHome({
   return (
     <section style={styles.section} aria-labelledby="titulo-contribua">
       <div style={styles.container}>
-        {/* Bloco Superior: Chamada para Doação */}
         <div style={styles.donateBlock}>
           <h2 id="titulo-contribua" style={styles.title}>
             Contribua para nossas causas.
@@ -87,7 +86,6 @@ export default function ParceirosHome({
           >
             <span>Doe Agora</span>
 
-            {/* Breadcrumb visual de feedback no hover */}
             <span
               style={{
                 ...styles.donateBreadcrumb,
@@ -98,7 +96,6 @@ export default function ParceirosHome({
           </a>
         </div>
 
-        {/* Bloco Inferior: Lista de Parceiros */}
         <div style={styles.partnersBlock}>
           <span style={styles.eyebrow}>PARCEIROS</span>
 
@@ -121,7 +118,6 @@ export default function ParceirosHome({
                     transform: isHovered ? "translateY(-2px)" : "translateY(0)",
                   }}
                 >
-                  {/* Caixa Quadrada com Sigla */}
                   <div
                     style={{
                       ...styles.partnerBox,
@@ -135,7 +131,6 @@ export default function ParceirosHome({
                     <span style={styles.partnerInitials}>{parceiro.sigla}</span>
                   </div>
 
-                  {/* Nome do Parceiro */}
                   <span
                     style={{
                       ...styles.partnerName,
@@ -146,7 +141,6 @@ export default function ParceirosHome({
                     {parceiro.nome}
                   </span>
 
-                  {/* Indicador inferior sutil no hover/seleção */}
                   <span
                     style={{
                       ...styles.partnerIndicator,
@@ -181,7 +175,6 @@ const styles = {
     alignItems: "center",
     textAlign: "center",
   },
-  /* --- Bloco de Doação --- */
   donateBlock: {
     display: "flex",
     flexDirection: "column",
@@ -228,7 +221,6 @@ const styles = {
     backgroundColor: "#f6e5c3",
     transition: "width 0.25s ease, opacity 0.25s ease",
   },
-  /* --- Bloco de Parceiros --- */
   partnersBlock: {
     width: "100%",
     display: "flex",
