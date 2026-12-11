@@ -12,7 +12,18 @@ export default function MiniMuseu() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    startTransition(() => formAction(new FormData(event.currentTarget)));
+    const formData = new FormData(event.currentTarget);
+    const description = String(formData.get("description") ?? "").trim();
+
+    if (!description) {
+      const textarea = event.currentTarget.querySelector("#museum-description");
+      textarea?.setCustomValidity("Preencha este campo.");
+      textarea?.reportValidity();
+      textarea?.setCustomValidity("");
+      return;
+    }
+
+    startTransition(() => formAction(formData));
   };
 
   return (
@@ -40,7 +51,12 @@ export default function MiniMuseu() {
 
           <div style={styles.inputGroupFull}>
             <label htmlFor="museum-description" style={styles.label}>DESCRIÇÃO</label>
-            <textarea id="museum-description" name="description" style={styles.textarea} />
+            <textarea
+              id="museum-description"
+              name="description"
+              style={styles.textarea}
+              required
+            />
           </div>
 
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
