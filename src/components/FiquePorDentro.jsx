@@ -50,7 +50,6 @@ export default function FiquePorDentro({
   const [hoveredMoreBtn, setHoveredMoreBtn] = useState(false);
   const [isCompactScreen, setIsCompactScreen] = useState(false);
 
-  // Detecta tela dividida, tablet ou smartphone (<= 1024px)
   useEffect(() => {
     const checkViewport = () => {
       setIsCompactScreen(window.innerWidth <= 1024);
@@ -63,7 +62,6 @@ export default function FiquePorDentro({
 
   if (!noticias || noticias.length === 0) return null;
 
-  // Define quantos cards são exibidos simultaneamente (3 no desktop, 1 ou 2 em telas menores)
   const visibleCount = Math.min(3, noticias.length);
   const maxStartIndex = Math.max(0, noticias.length - visibleCount);
 
@@ -83,10 +81,9 @@ export default function FiquePorDentro({
   return (
     <section style={styles.section}>
       <div style={styles.container}>
-        {/* Título da Seção */}
+
         <h2 style={styles.sectionTitle}>Fique por dentro</h2>
 
-        {/* Grid de Cards */}
         <div
           style={{
             ...styles.cardsGrid,
@@ -113,10 +110,8 @@ export default function FiquePorDentro({
                     : "0 2px 6px rgba(0, 0, 0, 0.03)",
                 }}
               >
-                {/* Faixa vermelha superior */}
                 <div style={styles.topBorder} />
 
-                {/* Imagem com etiqueta de categoria no canto inferior direito */}
                 <div
                   style={{
                     ...styles.imageWrapper,
@@ -131,7 +126,6 @@ export default function FiquePorDentro({
                   <span style={styles.categoryBadge}>{noticia.categoria}</span>
                 </div>
 
-                {/* Corpo do Card */}
                 <div style={styles.cardBody}>
                   <div>
                     <h3
@@ -156,7 +150,6 @@ export default function FiquePorDentro({
                     </p>
                   </div>
 
-                  {/* Botão Leia mais (aparece no hover no desktop ou fixo em tablet/mobile) */}
                   <div
                     style={{
                       ...styles.readMoreWrapper,
@@ -177,7 +170,6 @@ export default function FiquePorDentro({
           })}
         </div>
 
-        {/* Rodapé da Seção: Botão à esquerda e Setas de navegação à direita */}
         <div style={styles.footerControls}>
           <a
             href={linkTodasNoticias}
