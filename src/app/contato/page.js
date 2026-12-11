@@ -5,26 +5,56 @@ import dynamic from 'next/dynamic';
 
 import NavbarACAJU from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import Carrossel from '@/components/Carrossel';
 import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt } from 'react-icons/fa';
 
-const Mapa = dynamic(() => import('@/components/Mapa'), { 
+const Mapa = dynamic(() => import('@/components/Mapa'), {
   ssr: false,
   loading: () => <div style={styles.mapLoading}>Carregando mapa...</div>
 });
 
 export default function Contato() {
+  const imagensBanner = [
+    "/carrossel/contato.jpeg",
+
+    
+  ];
+
   return (
     <div style={styles.container}>
       <NavbarACAJU />
 
-      <section style={styles.heroSection}>
-        <div style={styles.heroSubtitle}>FALE CONOSCO</div>
-        <h1 style={styles.heroTitle}>Contato</h1>
-      </section>
+      <div className="carrossel-contato">
+        <Carrossel title="Contato" images={imagensBanner} />
+      </div>
+
+      <style>{`
+        /* Padrão geral */
+        .carrossel-contato img {
+          object-fit: cover !important;
+        }
+ /* =========================================================
+           AJUSTE INDIVIDUAL: contato.jpeg
+           - object-position: 0% (topo) | 50% (centro) | 100% (base)
+           - scale / background-size: 1 (normal) | 0.9 / 90% (menos zoom)
+           ========================================================= */
+        .carrossel-contato img[src*="contato"] {
+          object-fit: cover !important;
+          object-position: center 70% !important;
+          transform: scale(1) !important;
+          background-color: #1a1a1a !important;
+        }
+        .carrossel-contato div[style*="contato.jpeg"] {
+          background-size: 100% auto !important;
+          background-repeat: no-repeat !important;
+          background-position: center 70% !important;
+          background-color: #1a1a1a !important;
+        }
+      `}</style>
 
       <main style={styles.mainContent}>
         <div style={styles.contentGrid}>
-          
+
           <div style={styles.infoColumn}>
             <div style={styles.badge}>CONTATO DIRETO</div>
             <h2 style={styles.sectionTitle}>Fale com a Gente</h2>
@@ -91,26 +121,6 @@ const styles = {
     margin: 0,
     fontFamily: "'Poppins', 'Inter', sans-serif",
   },
-  heroSection: {
-    backgroundColor: "#740405",
-    color: "#ffffff",
-    textAlign: "center",
-    padding: "140px 20px 80px 20px", 
-  },
-  heroSubtitle: {
-    fontSize: "12px",
-    fontWeight: "600",
-    letterSpacing: "2px",
-    textTransform: "uppercase",
-    color: "rgba(255, 255, 255, 0.8)",
-    marginBottom: "12px",
-  },
-  heroTitle: {
-    fontSize: "48px",
-    fontWeight: "bold",
-    margin: 0,
-    letterSpacing: "-0.5px",
-  },
   mainContent: {
     flexGrow: 1,
     width: "100%",
@@ -132,7 +142,7 @@ const styles = {
     justifyContent: "center",
   },
   badge: {
-    backgroundColor: "#f5e1e1", 
+    backgroundColor: "#f5e1e1",
     color: "#740405",
     padding: "6px 14px",
     borderRadius: "6px",
