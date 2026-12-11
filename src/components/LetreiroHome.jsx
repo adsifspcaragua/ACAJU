@@ -15,7 +15,6 @@ export default function LetreiroHome({
 }) {
   const [isPaused, setIsPaused] = useState(false);
 
-  // Filtra, limpa espaços extras e une todas as strings do backend em uma única linha
   const { linhaUnica, quantidadeItens } = useMemo(() => {
     const listaOrigem =
       Array.isArray(mensagens) && mensagens.length > 0
@@ -34,8 +33,6 @@ export default function LetreiroHome({
 
   if (!linhaUnica) return null;
 
-  // Mantém a velocidade mediana constante independente de quantas strings vierem do backend
-  // (7 segundos proporcionais por trecho, garantindo leitura confortável)
   const duracaoTotal = Math.max(7, quantidadeItens * (segundosPorItem / 1.5));
 
   return (
@@ -63,12 +60,11 @@ export default function LetreiroHome({
           animationPlayState: isPaused ? "paused" : "running",
         }}
       >
-        {/* Bloco 1: Linha única gerada a partir do array do backend */}
+
         <div style={styles.group}>
           <span style={styles.messageText}>{linhaUnica}</span>
         </div>
 
-        {/* Bloco 2: Cópia espelhada para retorno contínuo ao início sem cortes */}
         <div style={styles.group} aria-hidden="true">
           <span style={styles.messageText}>{linhaUnica}</span>
         </div>
