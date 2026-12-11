@@ -9,9 +9,9 @@ const ABAS_PADRAO = [
     titulo: "ACAJU",
     descricao:
       "Somos a ASSOCIAÇÃO CAIÇARA JUQUERIQUERÊ (ACAJU), uma entidade civil sem fins lucrativos, fundada em 22 de maio de 2000, dedicada a fins de interesse da cultura caiçara e do Rio Juqueriquerê. Somos, também, sonhadores — sonhamos com uma sociedade mais justa e integrada com a natureza, espalhando os conhecimentos caiçara sobre seus territórios para protegê-los e cuidá-los.",
-    imagem: "/images/aba-acaju.jpg", // Substitua pelo caminho real da imagem
+    imagem: "/images/aba-acaju.jpg", 
     linkTexto: "Saiba mais →",
-    linkHref: "/acaju", // Rota de destino a definir
+    linkHref: "/acaju", 
   },
   {
     id: "mini-museu",
@@ -46,7 +46,6 @@ export default function AbasHome({ abas = ABAS_PADRAO }) {
 
   return (
     <section style={styles.section}>
-      {/* Navegação superior das abas (estática, acionada apenas por clique) */}
       <nav style={styles.tabsNav} role="tablist" aria-label="Seções institucionais">
         {abas.map((aba, index) => {
           const isActive = index === activeIndex;
@@ -72,7 +71,6 @@ export default function AbasHome({ abas = ABAS_PADRAO }) {
             >
               <span>{aba.abaTitulo}</span>
 
-              {/* Indicador visual (breadcrumb) da aba ativa e do hover */}
               <span
                 style={{
                   ...styles.tabIndicator,
@@ -88,9 +86,7 @@ export default function AbasHome({ abas = ABAS_PADRAO }) {
         })}
       </nav>
 
-      {/* Conteúdo da aba selecionada */}
       <div style={styles.contentContainer} role="tabpanel">
-        {/* Coluna da Imagem Quadrada à Esquerda */}
         <div style={styles.imageWrapper}>
           <img
             src={encodeURI(abaAtual.imagem)}
@@ -99,7 +95,6 @@ export default function AbasHome({ abas = ABAS_PADRAO }) {
           />
         </div>
 
-        {/* Coluna de Texto e Botão à Direita */}
         <div style={styles.textWrapper}>
           <h2 style={styles.contentTitle}>{abaAtual.titulo}</h2>
 
