@@ -47,8 +47,6 @@ export default function CarrosselHome({ slides = SLIDES_PADRAO }) {
   useEffect(() => {
     if (!slides || slides.length <= 1) return;
 
-    // Transição automática a cada 3 segundos (3000ms)
-    // Reinicia o timer sempre que currentIndex mudar (ex: clique nos indicadores)
     const timer = setInterval(() => {
       setCurrentIndex((prevIndex) => (prevIndex + 1) % slides.length);
     }, 5000);
@@ -60,7 +58,7 @@ export default function CarrosselHome({ slides = SLIDES_PADRAO }) {
 
   return (
     <section style={styles.container} aria-roledescription="carrossel">
-      {/* Camada de Imagens de Fundo com transição suave */}
+
       {slides.map((slide, index) => (
         <div
           key={`bg-${index}`}
@@ -72,10 +70,8 @@ export default function CarrosselHome({ slides = SLIDES_PADRAO }) {
         />
       ))}
 
-      {/* Overlay com degradê escuro/avermelhado na base e à esquerda igual às imagens */}
       <div style={styles.overlay} />
 
-      {/* Camada de Conteúdo Centralizado */}
       <div style={styles.contentWrapper}>
         {slides.map((slide, index) => {
           const isActive = index === currentIndex;
@@ -90,16 +86,12 @@ export default function CarrosselHome({ slides = SLIDES_PADRAO }) {
                 pointerEvents: isActive ? "auto" : "none",
               }}
             >
-              {/* Tag vermelha superior */}
               <span style={styles.tag}>{slide.tag}</span>
 
-              {/* Título principal */}
               <h1 style={styles.title}>{slide.titulo}</h1>
 
-              {/* Texto descritivo */}
               <p style={styles.description}>{slide.descricao}</p>
 
-              {/* Link Leia mais */}
               <a href={slide.linkHref || "#"} style={styles.readMore}>
                 {slide.linkTexto || "Leia mais →"}
               </a>
@@ -108,7 +100,6 @@ export default function CarrosselHome({ slides = SLIDES_PADRAO }) {
         })}
       </div>
 
-      {/* Paginação inferior (ponto ativo alongado e inativos quadrados/pontilhados) */}
       <div style={styles.pagination} role="tablist" aria-label="Slides do carrossel">
         {slides.map((_, index) => {
           const isActive = index === currentIndex;
