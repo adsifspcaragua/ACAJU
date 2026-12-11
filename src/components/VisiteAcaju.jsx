@@ -5,7 +5,6 @@ import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-// Configuração padrão de ícones do Leaflet (mesma base do Mapa.jsx)
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl:
@@ -16,7 +15,6 @@ L.Icon.Default.mergeOptions({
     "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
 });
 
-// Marcador verde idêntico ao da imagem de referência
 const greenMarkerIcon = new L.Icon({
   iconUrl:
     "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
@@ -51,7 +49,6 @@ const LOCALIZACAO_ACAJU = {
   rua: "R. Izamira Pinto Santana, 560",
   bairroCidade: "Porto Novo — Caraguatatuba, SP",
   cep: "CEP 11667-220",
-  // Coordenadas da R. Izamira Pinto Santana, 560 - Porto Novo, Caraguatatuba/SP
   position: [-23.69519, -45.43639],
   googleMapsUrl:
     "https://www.google.com/maps/search/?api=1&query=R.+Izamira+Pinto+Santana,+560+-+Porto+Novo,+Caraguatatuba+-+SP,+11667-220",
@@ -68,7 +65,7 @@ export default function VisiteAcaju({
 
   return (
     <div style={styles.wrapper}>
-      {/* Faixa Superior Branca com os 4 Indicadores Numéricos */}
+     
       <section style={styles.statsSection} aria-label="Números da ACAJU">
         <div style={styles.statsContainer}>
           {estatisticas.map((item, index) => (
@@ -80,15 +77,13 @@ export default function VisiteAcaju({
         </div>
       </section>
 
-      {/* Sessão Onde Estamos / Visite a ACAJU */}
       <section style={styles.visitSection}>
         <div style={styles.visitContainer}>
           <span style={styles.eyebrow}>ONDE ESTAMOS</span>
           <h2 style={styles.title}>Visite a ACAJU</h2>
 
-          {/* Card Dividido: Mapa à Esquerda e Endereço à Direita */}
           <div style={styles.card}>
-            {/* Coluna do Mapa (Leaflet) */}
+
             <div style={styles.mapColumn}>
               <MapContainer
                 center={localizacao.position}
@@ -110,7 +105,6 @@ export default function VisiteAcaju({
                 </Marker>
               </MapContainer>
 
-              {/* Botão "Ver maior →" no canto inferior direito do mapa */}
               <a
                 href={localizacao.openStreetMapUrl}
                 target="_blank"
@@ -126,12 +120,10 @@ export default function VisiteAcaju({
               </a>
             </div>
 
-            {/* Coluna de Informações de Endereço */}
             <div style={styles.infoColumn}>
               <span style={styles.addressLabel}>ENDEREÇO</span>
 
               <div style={styles.addressRow}>
-                {/* Ícone de Pin */}
                 <svg
                   width="18"
                   height="18"
@@ -176,7 +168,6 @@ const styles = {
     width: "100%",
     fontFamily: "'Poppins', sans-serif",
   },
-  /* --- Faixa de Estatísticas --- */
   statsSection: {
     width: "100%",
     backgroundColor: "#ffffff",
@@ -213,7 +204,6 @@ const styles = {
     lineHeight: "1.45",
     maxWidth: "210px",
   },
-  /* --- Sessão Onde Estamos / Visite a ACAJU --- */
   visitSection: {
     width: "100%",
     backgroundColor: "#f6f2eb",
