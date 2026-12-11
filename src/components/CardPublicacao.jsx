@@ -11,28 +11,42 @@ export default function CardPublicacao({ item, basePath = "/noticias" }) {
   } = item || {};
 
   return (
-    <article style={styles.card} className="card-publicacao">
+    <>
+      <article style={styles.card} className="card-publicacao">
+        <div style={styles.imageWrapper} className="card-publicacao-img-wrapper">
+          {coverImage ? (
+            <img src={coverImage} alt={title} style={styles.image} />
+          ) : (
+            <div style={styles.imagePlaceholder} />
+          )}
+          <span style={styles.categoryBadge}>Notícias</span>
+        </div>
 
-      <div style={styles.imageWrapper}>
-        {coverImage ? (
-          <img src={coverImage} alt={title} style={styles.image} />
-        ) : (
-          <div style={styles.imagePlaceholder} />
-        )}
-        <span style={styles.categoryBadge}>Notícias</span>
-      </div>
+        <div style={styles.contentWrapper}>
+          <h3 style={styles.title}>{title}</h3>
 
-      <div style={styles.contentWrapper}>
-        <h3 style={styles.title}>{title}</h3>
+          <p style={styles.description}>{content}</p>
 
-        <p style={styles.description}>{content}</p>
+          <Link href={`${basePath}/${id}`} style={styles.button}>
+            Leia mais →
+          </Link>
+        </div>
+      </article>
 
-        <Link href={`${basePath}/${id}`} style={styles.button}>
-          Leia mais →
-        </Link>
-      </div>
-
-    </article>
+      <style jsx>{`
+        @media (max-width: 768px) {
+          .card-publicacao {
+            flex-direction: column !important;
+            height: auto !important;
+          }
+          .card-publicacao-img-wrapper {
+            width: 100% !important;
+            min-width: 100% !important;
+            height: 220px !important;
+          }
+        }
+      `}</style>
+    </>
   );
 }
 
@@ -44,20 +58,24 @@ const styles = {
     overflow: "hidden",
     width: "100%",
     maxWidth: "950px",
+    height: "240px",
     border: "1px solid #f0f0f0",
     boxSizing: "border-box",
   },
   imageWrapper: {
-    width: "280px",
-    minWidth: "280px",
-    height: "auto",
+    width: "340px",
+    minWidth: "340px",
+    height: "100%",
+    flexShrink: 0,
     backgroundColor: "#e5e7eb",
     position: "relative",
+    overflow: "hidden",
   },
   image: {
     width: "100%",
     height: "100%",
     objectFit: "cover",
+    objectPosition: "center",
     display: "block",
   },
   imagePlaceholder: {
@@ -76,13 +94,15 @@ const styles = {
     fontWeight: "700",
   },
   contentWrapper: {
-    padding: "32px 36px",
+    padding: "24px 36px",
     display: "flex",
     flexDirection: "column",
     justifyContent: "center",
     alignItems: "flex-start",
-    flexGrow: 1,
-    gap: "16px",
+    flex: 1,
+    minWidth: 0,
+    gap: "12px",
+    boxSizing: "border-box",
   },
   title: {
     fontSize: "20px",
@@ -90,6 +110,10 @@ const styles = {
     color: "#111827",
     margin: 0,
     lineHeight: "1.3",
+    display: "-webkit-box",
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: "vertical",
+    overflow: "hidden",
   },
   description: {
     fontSize: "14px",
@@ -109,6 +133,6 @@ const styles = {
     fontWeight: "600",
     textDecoration: "none",
     display: "inline-block",
-    marginTop: "8px",
+    marginTop: "4px",
   },
 };
