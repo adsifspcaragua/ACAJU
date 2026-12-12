@@ -309,10 +309,29 @@ export async function postNewsActions(_prevState, formData) {
     const coverFile = formData.get('coverImage');
 
     if (!coverFile || typeof coverFile === 'string' || coverFile.size === 0) {
-        return { error: "A imagem de capa é obrigatória." };
+        return {
+            errors: { coverImage: ['A imagem de capa é obrigatória.'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
     }
 
-    const coverPath = await saveFileLocally(coverFile, 'newsCover');
+    if (!isImageFile(coverFile)) {
+        return {
+            errors: { coverImage: ['A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
+    }
+
+    let coverPath;
+    try {
+        coverPath = await saveFileLocally(coverFile, 'newsCover');
+    } catch (error) {
+        console.error('Erro ao salvar imagem de capa:', error);
+        return {
+            errors: { coverImage: ['Não foi possível salvar a imagem de capa.'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
+    }
 
     const galleryFiles = formData.getAll('galleryImages');
     const imageUrls = [];
@@ -331,18 +350,20 @@ export async function postNewsActions(_prevState, formData) {
             coverImage: coverPath,
             adminId: currentAdminId,
             images: imageUrls,
-        })
+        });
         await logAdminAction(currentAdminId, "POST NEWS");
     } catch (error) {
         console.error('Erro ao cadastrar notícia:', error);
         return { error: databaseFailure(error, 'a notícia') };
     }
 
-    // redireionamento do user
     revalidatePath('/admin/noticias');
     revalidatePath('/noticias');
-    redirect('/admin/noticias')
-
+    return {
+        success: true,
+        message: 'Notícia publicada com sucesso!',
+        timestamp: Date.now(),
+    };
 }
 
 export async function postMutiraoAction(_prevState, formData) {

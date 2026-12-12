@@ -1,30 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import L from "leaflet";
+import React, { useState, useEffect } from "react";
 import "leaflet/dist/leaflet.css";
-
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl:
-    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
-  iconUrl:
-    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png",
-  shadowUrl:
-    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
-});
-
-const greenMarkerIcon = new L.Icon({
-  iconUrl:
-    "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
-  shadowUrl:
-    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
 
 const ESTATISTICAS_PADRAO = [
   {
@@ -62,10 +39,62 @@ export default function VisiteAcaju({
 }) {
   const [hoveredMapsBtn, setHoveredMapsBtn] = useState(false);
   const [hoveredExpandBtn, setHoveredExpandBtn] = useState(false);
+  const [leafletModules, setLeafletModules] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadLeaflet() {
+      const L = (await import("leaflet")).default;
+      const reactLeaflet = await import("react-leaflet");
+
+      delete L.Icon.Default.prototype._getIconUrl;
+      L.Icon.Default.mergeOptions({
+        iconRetinaUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
+        iconUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png",
+        shadowUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
+      });
+
+      const greenMarkerIcon = new L.Icon({
+        iconUrl:
+          "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
+        shadowUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41],
+      });
+
+      if (isMounted) {
+        setLeafletModules({
+          MapContainer: reactLeaflet.MapContainer,
+          TileLayer: reactLeaflet.TileLayer,
+          Marker: reactLeaflet.Marker,
+          Popup: reactLeaflet.Popup,
+          greenMarkerIcon,
+        });
+      }
+    }
+
+    loadLeaflet();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const MapContainer = leafletModules?.MapContainer;
+  const TileLayer = leafletModules?.TileLayer;
+  const Marker = leafletModules?.Marker;
+  const Popup = leafletModules?.Popup;
+  const greenMarkerIcon = leafletModules?.greenMarkerIcon;
 
   return (
     <div style={styles.wrapper}>
-     
       <section style={styles.statsSection} aria-label="Números da ACAJU">
         <div style={styles.statsContainer}>
           {estatisticas.map((item, index) => (
@@ -83,27 +112,41 @@ export default function VisiteAcaju({
           <h2 style={styles.title}>Visite a ACAJU</h2>
 
           <div style={styles.card}>
-
             <div style={styles.mapColumn}>
-              <MapContainer
-                center={localizacao.position}
-                zoom={15}
-                style={styles.mapContainer}
-              >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                <Marker position={localizacao.position} icon={greenMarkerIcon}>
-                  <Popup>
-                    <strong>Sede da ACAJU</strong>
-                    <br />
-                    {localizacao.rua}
-                    <br />
-                    {localizacao.bairroCidade}
-                  </Popup>
-                </Marker>
-              </MapContainer>
+              {leafletModules ? (
+                <MapContainer
+                  center={localizacao.position}
+                  zoom={15}
+                  style={styles.mapContainer}
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  <Marker position={localizacao.position} icon={greenMarkerIcon}>
+                    <Popup>
+                      <strong>Sede da ACAJU</strong>
+                      <br />
+                      {localizacao.rua}
+                      <br />
+                      {localizacao.bairroCidade}
+                    </Popup>
+                  </Marker>
+                </MapContainer>
+              ) : (
+                <div
+                  style={{
+                    ...styles.mapContainer,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#6e6666",
+                    fontSize: "14px",
+                  }}
+                >
+                  Carregando mapa...
+                </div>
+              )}
 
               <a
                 href={localizacao.openStreetMapUrl}
