@@ -3,9 +3,14 @@
 import React, { useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import Carrossel from '@/components/Carrossel';
 
 export default function ComoApoiar() {
   const [abaAtiva, setAbaAtiva] = useState('pix');
+
+  const imagensBanner = [
+    "/carrossel/participe3.jpeg",
+  ];
 
   const renderizarConteudoDireita = () => {
     switch (abaAtiva) {
@@ -52,10 +57,31 @@ export default function ComoApoiar() {
     <div style={styles.container}>
       <Navbar />
 
-      <section style={styles.secaoDestaque}>
-        <div style={styles.subtituloDestaque}>PARTICIPE</div>
-        <h1 style={styles.tituloDestaque}>Como Apoiar a ACAJU</h1>
-      </section>
+      <div className="carrossel-participe">
+        <Carrossel title="Como Apoiar a ACAJU" images={imagensBanner} />
+      </div>
+
+      <style>{`
+        /* Padrão geral */
+        .carrossel-participe img {
+          object-fit: cover !important;
+        }
+        /* =========================================================
+           AJUSTE INDIVIDUAL: participe3.jpeg
+           ========================================================= */
+        .carrossel-participe img[src*="participe3.jpeg"] {
+          object-fit: cover !important;
+          object-position: center 30% !important;
+          transform: scale(1) !important;
+          background-color: #1a1a1a !important;
+        }
+        .carrossel-participe div[style*="participe3.jpeg"] {
+          background-size: 100% auto !important;
+          background-repeat: no-repeat !important;
+          background-position: center 30% !important;
+          background-color: #1a1a1a !important;
+        }
+      `}</style>
 
       <main style={styles.mainContent}>
         
@@ -118,30 +144,6 @@ const styles = {
     margin: 0,
     fontFamily: "'Inter', 'Segoe UI', sans-serif",
     color: "#333333",
-  },
-  
-  secaoDestaque: {
-    backgroundColor: "#8C1717", 
-    color: "#ffffff",
-    textAlign: "center",
-    padding: "100px 20px 80px 20px",
-    marginTop: "70px", 
-  },
-
-  subtituloDestaque: {
-    fontSize: "13px",
-    fontWeight: "700",
-    letterSpacing: "2px",
-    textTransform: "uppercase",
-    color: "rgba(255, 255, 255, 0.7)",
-    marginBottom: "15px",
-  },
-  
-  tituloDestaque: {
-    fontSize: "46px",
-    fontWeight: "bold",
-    margin: 0,
-    letterSpacing: "-0.5px",
   },
 
   mainContent: {
@@ -257,7 +259,6 @@ const styles = {
     marginBottom: "30px",
   },
 
-
   pixBox: {
     backgroundColor: "#f9f6f1", 
     border: "1px solid #eadbc8",
@@ -287,7 +288,6 @@ const styles = {
     color: "#666",
   },
 
-  
   actionButton: {
     backgroundColor: "#8C1717",
     color: "#ffffff",

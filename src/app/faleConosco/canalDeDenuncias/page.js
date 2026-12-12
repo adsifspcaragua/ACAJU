@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FiAlertCircle, FiMail, FiMessageCircle } from "react-icons/fi";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Carrossel from "@/components/Carrossel";
 
 const WHATSAPP_NUMBER_DIGITS = "5512997654321";
 const WHATSAPP_PREFILLED_TEXT = encodeURIComponent(
@@ -12,16 +13,43 @@ const WHATSAPP_PREFILLED_TEXT = encodeURIComponent(
 );
 
 export default function CanalDeDenunciasPage() {
+  const imagensBanner = [
+    "/carrossel/contato.jpeg",
+  ];
+
   return (
     <div style={styles.page}>
       <Navbar />
 
-      <section style={styles.hero}>
-        <div style={styles.heroInner}>
-          <span style={styles.heroEyebrow}>FALE CONOSCO</span>
-          <h1 style={styles.heroTitle}>Canal de Denúncias</h1>
-        </div>
-      </section>
+      <div className="carrossel-denuncias">
+        <Carrossel title="Canal de Denúncias" images={imagensBanner} />
+      </div>
+
+      <style>{`
+        /* Padrão geral */
+        .carrossel-denuncias img {
+          object-fit: cover !important;
+        }
+
+        /* =========================================================
+           AJUSTE INDIVIDUAL: contato.jpeg
+           - object-position: 0% (topo) | 50% (centro) | 100% (base)
+           - scale / background-size: 1 (normal) | 0.9 / 90% (menos zoom)
+           ========================================================= */
+        .carrossel-denuncias img[src*="contato"] {
+          object-fit: cover !important;
+          object-position: center 70% !important;
+          transform: scale(1) !important;
+          background-color: #1a1a1a !important;
+        }
+        .carrossel-denuncias div[style*="contato.jpeg"] {
+          background-size: 100% auto !important;
+          background-repeat: no-repeat !important;
+          background-position: center 70% !important;
+          background-color: #1a1a1a !important;
+        }
+
+      `}</style>
 
       <main style={styles.main}>
         <div style={styles.container}>
@@ -100,35 +128,6 @@ const styles = {
     color: "#2b211e",
     fontFamily: "inherit",
     boxSizing: "border-box",
-  },
-  hero: {
-    width: "100%",
-    backgroundColor: "#8f0e0e",
-    padding: "64px 24px 72px",
-    textAlign: "center",
-    boxSizing: "border-box",
-  },
-  heroInner: {
-    maxWidth: "820px",
-    margin: "0 auto",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "10px",
-  },
-  heroEyebrow: {
-    fontSize: "11px",
-    fontWeight: "700",
-    letterSpacing: "1.6px",
-    textTransform: "uppercase",
-    color: "rgba(255, 255, 255, 0.8)",
-  },
-  heroTitle: {
-    margin: 0,
-    fontSize: "40px",
-    fontWeight: "700",
-    lineHeight: 1.15,
-    color: "#ffffff",
   },
   main: {
     flex: 1,
