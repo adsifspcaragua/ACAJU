@@ -382,7 +382,7 @@ export async function postMemoriasCaicaras({
         include: {
             memoryImages: true,
         },
-    })
+    });
 }
 
 export async function postMiniMuseuItem({
@@ -440,3 +440,23 @@ export async function getAllNoticias() {
     }
 }
 
+export async function getAllAcervo() {
+    try {
+        const itens = await prisma.miniMuseumItem.findMany({
+            select: {
+                id: true,
+                title: true,
+                description: true,
+                imageUrl: true,
+                createdAt: true,
+            },
+            orderBy: {
+                createdAt: 'desc',
+            },
+        });
+        return itens;
+    } catch (err) {
+        console.error("Erro ao buscar itens do acervo:", err);
+        throw new Error("Não foi possível carregar o acervo.");
+    }
+}
