@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 
-export default function Carrossel({ title, images = [] }) {
+export default function Carrossel({ title, images = [], imagePositions = {} }) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
@@ -19,10 +19,11 @@ export default function Carrossel({ title, images = [] }) {
     <div style={styles.container}>
       {images.map((imgSrc, index) => (
         <div
-          key={index}
+          key={imgSrc}
           style={{
             ...styles.background,
             backgroundImage: `url("${encodeURI(imgSrc)}")`,
+            backgroundPosition: imagePositions[imgSrc] || "center",
             opacity: index === currentIndex ? 1 : 0,
           }}
         />

@@ -26,6 +26,12 @@ function hasUploadedFile(file) {
     return file && typeof file !== 'string' && file.size > 0 && typeof file.arrayBuffer === 'function';
 }
 
+function getFormTextValues(formData) {
+    return Object.fromEntries(
+        Array.from(formData.entries()).filter(([, value]) => typeof value === 'string'),
+    );
+}
+
 function isImageFile(file) {
     return file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name);
 }
@@ -117,28 +123,38 @@ export async function reviewAdminPublicationAction(_prevState, formData) {
 }
 
 export async function updateAdminPublicationAction(_prevState, formData) {
-    const currentAdminId = await getCurrentAdminId();
-    if (!currentAdminId) {
-        return { error: 'Sua sessão expirou. Entre novamente para editar a publicação.' };
-    }
-
-    const id = formData.get('id');
-    const category = formData.get('category');
-    const schema = updatePublicationSchemas[category];
-    if (typeof id !== 'string' || !id || !schema) {
-        return { error: 'Não foi possível identificar a publicação ou seus campos.' };
-    }
-
-    const rawFields = Object.fromEntries(formData.entries());
-    const validation = schema.safeParse(rawFields);
-    if (!validation.success) {
-        return {
-            errors: validation.error.flatten().fieldErrors,
-            message: 'Confira o título e o conteúdo da publicação.',
-        };
-    }
-
+    let values = {};
+    let category = '';
     try {
+        values = getFormTextValues(formData);
+        category = values.category;
+
+        const currentAdminId = await getCurrentAdminId();
+        if (!currentAdminId) {
+            return {
+                error: 'Sua sessão expirou. Entre novamente para editar a publicação.',
+                values,
+            };
+        }
+
+        const id = values.id;
+        const schema = updatePublicationSchemas[category];
+        if (!id || !schema) {
+            return {
+                error: 'Não foi possível identificar a publicação ou seus campos.',
+                values,
+            };
+        }
+
+        const validation = schema.safeParse(values);
+        if (!validation.success) {
+            return {
+                error: 'Confira os campos da publicação e tente novamente.',
+                errors: validation.error.flatten().fieldErrors,
+                values,
+            };
+        }
+
         const media = {};
         const coverFile = formData.get('coverImage');
         const coverFolders = {
@@ -151,7 +167,10 @@ export async function updateAdminPublicationAction(_prevState, formData) {
 
         if (hasUploadedFile(coverFile)) {
             if (!isImageFile(coverFile)) {
-                return { error: 'A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).' };
+                return {
+                    error: 'A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).',
+                    values,
+                };
             }
 
             const coverPath = await saveFileLocally(coverFile, coverFolders[category]);
@@ -162,7 +181,7 @@ export async function updateAdminPublicationAction(_prevState, formData) {
         const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
         if (galleryFiles.length > 0) {
             if (!galleryFiles.every(isImageFile)) {
-                return { error: 'A galeria aceita somente arquivos de imagem.' };
+                return { error: 'A galeria aceita somente arquivos de imagem.', values };
             }
 
             const galleryFolders = {
@@ -171,7 +190,7 @@ export async function updateAdminPublicationAction(_prevState, formData) {
                 'Memória Caiçara': 'memoriasImages',
             };
             if (!galleryFolders[category]) {
-                return { error: 'Esta categoria não possui galeria de imagens.' };
+                return { error: 'Esta categoria não possui galeria de imagens.', values };
             }
             media.galleryImages = await Promise.all(
                 galleryFiles.map((file) => saveFileLocally(file, galleryFolders[category])),
@@ -181,10 +200,10 @@ export async function updateAdminPublicationAction(_prevState, formData) {
         const documentFile = formData.get('file');
         if (hasUploadedFile(documentFile)) {
             if (category !== 'Documentos') {
-                return { error: 'O arquivo PDF só pode ser alterado na categoria Documentos.' };
+                return { error: 'O arquivo PDF só pode ser alterado na categoria Documentos.', values };
             }
             if (!isPdfFile(documentFile)) {
-                return { error: 'O novo arquivo precisa estar no formato PDF.' };
+                return { error: 'O novo arquivo precisa estar no formato PDF.', values };
             }
             media.fileUrl = await saveFileLocally(documentFile, 'documents');
         }
@@ -192,6 +211,9 @@ export async function updateAdminPublicationAction(_prevState, formData) {
         const updated = await updateAdminPublication({ id, category, fields: validation.data, media });
         const auditLog = await logAdminAction(currentAdminId, `EDITOU ${category} ${id}`.slice(0, 191));
         revalidatePath('/admin/gerenciarPublicacoes');
+        if (category === 'Memória Caiçara') {
+            revalidatePath('/memoriasCaicaras');
+        }
         const updatedTitle = validation.data.title ?? validation.data.name;
         return {
             success: true,
@@ -208,7 +230,10 @@ export async function updateAdminPublicationAction(_prevState, formData) {
         };
     } catch (error) {
         console.error('Erro ao editar publicação:', error);
-        return { error: databaseFailure(error, 'a publicação') };
+        const errorMessage = category === 'Memória Caiçara' && !error?.code
+            ? 'Não foi possível editar a memória. Confira os dados e os arquivos e tente novamente.'
+            : databaseFailure(error, category === 'Memória Caiçara' ? 'a memória caiçara' : 'a publicação');
+        return { error: errorMessage, values };
     }
 }
 
@@ -225,6 +250,9 @@ export async function deleteAdminPublicationAction(category, id) {
         await deleteAdminPublication({ category, id });
         await logAdminAction(currentAdminId, `EXCLUIU ${category} ${id}`.slice(0, 191));
         revalidatePath('/admin/gerenciarPublicacoes');
+        if (category === 'Memória Caiçara') {
+            revalidatePath('/memoriasCaicaras');
+        }
         return { success: true };
     } catch (error) {
         console.error('Erro ao excluir publicação:', error);
@@ -457,55 +485,65 @@ export async function postProjectAction(_prevState, formData) {
 
 
 export async function postMemoriasCaicarasAction(_prevState, formData) {
-    const currentAdminId = await getCurrentAdminId();
-    if (!currentAdminId) {
-        return { error: 'Sessão expirada. Faça login novamente.' };
-    }
-
-    const rawData = {
-        title: formData.get('title'),
-        content: formData.get('content'),
-        videoUrl: formData.get('videoUrl'),
-    };
-
-    const validation = createMemoriaSchema.safeParse(rawData);
-
-    if (!validation.success)
-        return validationFailure(validation);
-
-    const coverFile = formData.get('coverImage');
-
-    if (!coverFile || typeof coverFile === 'string' || coverFile.size === 0) {
-        return { error: "A imagem de capa é obrigatória." };
-    }
-
-    const coverPath = await saveFileLocally(coverFile, 'memoriasCover');
-
-    const galleryFiles = formData.getAll('galleryImages');
-    const imageUrls = [];
-
-    for (const file of galleryFiles) {
-        if (file && file.size > 0) {
-            const path = await saveFileLocally(file, 'memoriasImages');
-            if (path) imageUrls.push(path);
-        }
-    }
-
+    let values = {};
     try {
+        values = getFormTextValues(formData);
+        const currentAdminId = await getCurrentAdminId();
+        if (!currentAdminId) {
+            return { error: 'Sessão expirada. Faça login novamente.', values };
+        }
+
+        const validation = createMemoriaSchema.safeParse(values);
+        if (!validation.success) {
+            return {
+                error: 'Confira os campos da memória e tente novamente.',
+                errors: validation.error.flatten().fieldErrors,
+                values,
+            };
+        }
+
+        const coverFile = formData.get('coverImage');
+        if (!hasUploadedFile(coverFile)) {
+            return { error: 'A imagem de capa é obrigatória.', values };
+        }
+        if (!isImageFile(coverFile)) {
+            return {
+                error: 'A imagem de capa precisa ser um arquivo de imagem válido.',
+                values,
+            };
+        }
+
+        const coverPath = await saveFileLocally(coverFile, 'memoriasCover');
+        const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
+        if (!galleryFiles.every(isImageFile)) {
+            return {
+                error: 'A galeria aceita somente arquivos de imagem.',
+                values,
+            };
+        }
+
+        const imageUrls = await Promise.all(
+            galleryFiles.map((file) => saveFileLocally(file, 'memoriasImages')),
+        );
+
         await postMemoriasCaicaras({
             ...validation.data,
             coverImage: coverPath,
             adminId: currentAdminId,
-            images: imageUrls,
+            images: imageUrls.filter(Boolean),
         });
-        await logAdminAction(currentAdminId, "Post Memorias caiçaras")
+        await logAdminAction(currentAdminId, 'Post Memorias caiçaras');
+
+        revalidatePath('/admin/memoriasCaicaras');
+        revalidatePath('/memoriasCaicaras');
     } catch (error) {
-        console.error('Erro ao cadastrar memorias', error);
-        return { error: databaseFailure(error, 'a memória caiçara') };
+        console.error('Erro ao cadastrar memória caiçara:', error);
+        const errorMessage = error?.code
+            ? databaseFailure(error, 'a memória caiçara')
+            : 'Não foi possível publicar a memória. Confira os dados e os arquivos e tente novamente.';
+        return { error: errorMessage, values };
     }
 
-    revalidatePath('/admin/memoriasCaicaras');
-    revalidatePath('/memoriasCaicaras');
     redirect('/admin/memoriasCaicaras');
 }
 

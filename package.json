@@ -38,5 +38,9 @@
     "@biomejs/biome": "2.2.0",
     "babel-plugin-react-compiler": "1.0.0",
     "prisma": "^7.10.0"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
   }
 }

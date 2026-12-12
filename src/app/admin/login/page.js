@@ -16,9 +16,9 @@ export default function Login() {
         <p style={styles.subtitle}>Painel Administrativo</p>
       </div>
       <form style={styles.form} action={formAction}>
-        {state?.message && (
-          <p style={{ color: '#ef4444', fontSize: '14px', margin: 0, textAlign: 'center' }}>
-            {state.message}
+        {state?.error && (
+          <p role="alert" style={{ color: '#ef4444', fontSize: '14px', margin: 0, textAlign: 'center' }}>
+            {state.error}
           </p>
         )}
 
@@ -28,6 +28,7 @@ export default function Login() {
             type="email"
             id="email"
             name="email"
+            defaultValue={state?.values?.email ?? ""}
             placeholder="admin@acaju.org"
             style={styles.input}
             required
@@ -45,13 +46,14 @@ export default function Login() {
             type="password"
             id="pass"
             name="pass"
+            defaultValue={state?.values?.pass ?? ""}
             placeholder="••••••••"
             style={styles.input}
             required
           />
-          {state?.errors?.password && (
+          {state?.errors?.pass && (
             <span style={{ color: '#ef4444', fontSize: '12px' }}>
-              {state.errors.password[0]}
+              {state.errors.pass[0]}
             </span>
           )}
         </div>

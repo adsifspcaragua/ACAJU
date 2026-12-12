@@ -14,6 +14,11 @@ const youtubeUrlSchema = z
         { message: 'Insira um link válido do YouTube.' }
     );
 
+const memorySexoSchema = z.preprocess(
+    (value) => value === '' ? null : value,
+    z.enum(['M', 'F']).nullable().optional(),
+);
+
 
 
 export const createNewsSchema = z.object({
@@ -110,6 +115,9 @@ export const createMemoriaSchema = z.object({
         .trim()
         .min(15, { message: 'O conteúdo da memória deve ter no mínimo 15 caracteres.' }),
 
+    sexo: memorySexoSchema,
+    legendaFoto: z.string().trim().transform((value) => value || null).optional(),
+    textoSecundario: z.string().trim().transform((value) => value || null).optional(),
     videoUrl: youtubeUrlSchema
 });
 
@@ -171,6 +179,9 @@ export const updatePublicationSchemas = {
     'Memória Caiçara': z.object({
         title: publicationTitleSchema,
         content: publicationDescriptionSchema,
+        sexo: memorySexoSchema,
+        legendaFoto: z.string().trim().transform((value) => value || null).optional(),
+        textoSecundario: z.string().trim().transform((value) => value || null).optional(),
         videoUrl: youtubeUrlSchema,
     }),
     'Mini-Museu': z.object({

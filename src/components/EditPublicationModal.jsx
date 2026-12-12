@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { FiX } from "react-icons/fi";
 import { updateAdminPublicationAction } from "@/actions/admActions";
 import FormFeedback from "@/components/FormFeedback";
@@ -61,6 +61,28 @@ const fieldsByCategory = {
       multiline: true,
       minLength: 15,
     },
+    {
+      name: "sexo",
+      label: "Sexo",
+      type: "select",
+      options: [
+        ["", "Não informado"],
+        ["M", "Masculino"],
+        ["F", "Feminino"],
+      ],
+      required: false,
+    },
+    {
+      name: "legendaFoto",
+      label: "Legenda da foto",
+      required: false,
+    },
+    {
+      name: "textoSecundario",
+      label: "Texto secundário / continuação da história",
+      multiline: true,
+      required: false,
+    },
     { name: "videoUrl", label: "Link do vídeo", type: "url", required: false },
   ],
   "Mini-Museu": [
@@ -87,8 +109,74 @@ export default function EditPublicationModal({
   onClose,
   onUpdated,
 }) {
-  const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, formAction, isPending] = useActionState(
+    async (_previousState, formData) => {
+      const values = Object.fromEntries(
+        Array.from(formData.entries()).filter(
+          ([, value]) => typeof value === "string",
+        ),
+      );
+
+      try {
+        if (publication.category === "Mini-Museu") {
+          const desc = String(formData.get("description") ?? "").trim();
+          if (!desc) {
+            return {
+              error: "Preencha a descrição do item.",
+              values,
+            };
+          }
+        }
+
+        formData.delete("galleryImages");
+        selectedGalleryFiles.forEach((file) => {
+          if (file) {
+            formData.append("galleryImages", file);
+          }
+        });
+        formData.append(
+          "existingGalleryImages",
+          JSON.stringify(existingGalleryImages),
+        );
+
+        formData.delete("coverImage");
+        if (selectedCoverFile) {
+          formData.set("coverImage", selectedCoverFile);
+        }
+        formData.append(
+          "existingCoverImage",
+          selectedCoverFile ? "" : existingCoverImage,
+        );
+
+        const currentDocumentFile = formData.get("file");
+        if (
+          selectedDocumentFile &&
+          (!currentDocumentFile || currentDocumentFile.size === 0)
+        ) {
+          formData.set("file", selectedDocumentFile);
+        }
+
+        const result = await updateAdminPublicationAction(null, formData);
+        if (!result.success) {
+          if (result.values) {
+            setFieldValues((current) => ({ ...current, ...result.values }));
+          }
+          return { ...result, values: result.values ?? values };
+        }
+
+        onUpdated(result.publication);
+        onClose();
+        return result;
+      } catch (error) {
+        console.error("Erro ao editar publicação:", error);
+        return {
+          error: "Não foi possível editar a publicação. Tente novamente.",
+          values,
+        };
+      }
+    },
+    null,
+  );
   const [selectedGalleryFiles, setSelectedGalleryFiles] = useState([]);
   const [existingGalleryImages, setExistingGalleryImages] = useState([]);
   const [selectedCoverFile, setSelectedCoverFile] = useState(null);
@@ -107,7 +195,6 @@ export default function EditPublicationModal({
       publication?.media?.coverImage ?? publication?.media?.imageUrl ?? ""
     );
     setSelectedDocumentFile(null);
-    setFeedback(null);
   }, [publication]);
 
   useEffect(() => {
@@ -159,61 +246,17 @@ export default function EditPublicationModal({
     }
   };
 
-  const handleSave = (formData) => {
-    setFeedback(null);
-
-    if (publication.category === "Mini-Museu") {
-      const desc = String(formData.get("description") ?? "").trim();
-      if (!desc) return;
-    }
-
-    formData.delete("galleryImages");
-    selectedGalleryFiles.forEach((file) => {
-      if (file) {
-        formData.append("galleryImages", file);
-      }
-    });
-    formData.append(
-      "existingGalleryImages",
-      JSON.stringify(existingGalleryImages)
-    );
-
-    formData.delete("coverImage");
-    if (selectedCoverFile) {
-      formData.set("coverImage", selectedCoverFile);
-    }
-    formData.append(
-      "existingCoverImage",
-      selectedCoverFile ? "" : existingCoverImage
-    );
-
-    const currentDocumentFile = formData.get("file");
-    if (
-      selectedDocumentFile &&
-      (!currentDocumentFile || currentDocumentFile.size === 0)
-    ) {
-      formData.set("file", selectedDocumentFile);
-    }
-
-    startTransition(async () => {
-      const result = await updateAdminPublicationAction(null, formData);
-      if (!result.success) {
-        setFeedback(result);
-        return;
-      }
-
-      onUpdated(result.publication);
-      onClose();
-    });
-  };
-
   const activeCoverPreview = coverPreviewUrl || existingCoverImage;
   const isNewCoverSelected = Boolean(coverPreviewUrl);
+  const currentFeedback =
+    String(feedback?.values?.id ?? "") === String(publication.recordId)
+      ? feedback
+      : null;
 
   return (
     <div style={styles.overlay}>
       <form
-        action={handleSave}
+        action={formAction}
         onSubmit={handleSubmitCapture}
         style={styles.modal}
       >
@@ -232,7 +275,7 @@ export default function EditPublicationModal({
           </button>
         </header>
 
-        <FormFeedback state={feedback} />
+        <FormFeedback state={currentFeedback} />
         <input type="hidden" name="id" value={publication.recordId} />
         <input type="hidden" name="category" value={publication.category} />
 

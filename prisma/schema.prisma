@@ -166,6 +166,9 @@ model Memory {
   id         String   @id @default(uuid())
   title      String // Título / Figura Homenageada
   content    String   @db.Text
+  sexo       String?
+  legendaFoto     String?  @db.Text
+  textoSecundario String? @db.Text
   coverImage String
   videoUrl   String?
   createdAt  DateTime @default(now())

@@ -45,11 +45,30 @@ export async function getAdminPublications() {
         {
             category: 'Memória Caiçara',
             query: () => prisma.memory.findMany({
-                select: { id: true, title: true, content: true, videoUrl: true, coverImage: true, memoryImages: { select: { url: true } }, createdAt: true, ADM: { select: { name: true } } },
+                select: {
+                    id: true,
+                    title: true,
+                    content: true,
+                    sexo: true,
+                    legendaFoto: true,
+                    textoSecundario: true,
+                    videoUrl: true,
+                    coverImage: true,
+                    memoryImages: { select: { url: true } },
+                    createdAt: true,
+                    ADM: { select: { name: true } },
+                },
             }),
             getTitle: (record) => record.title,
             getContent: (record) => record.content,
-            getFields: (record) => ({ title: record.title, content: record.content, videoUrl: record.videoUrl ?? '' }),
+            getFields: (record) => ({
+                title: record.title,
+                content: record.content,
+                sexo: record.sexo ?? '',
+                legendaFoto: record.legendaFoto ?? '',
+                textoSecundario: record.textoSecundario ?? '',
+                videoUrl: record.videoUrl ?? '',
+            }),
             getMedia: (record) => ({ coverImage: record.coverImage, galleryImages: record.memoryImages.map((image) => image.url) }),
         },
         {
@@ -203,7 +222,12 @@ export async function updateAdminPublication({ id, category, fields, media = {} 
             date: new Date(`${fields.date}T12:00:00.000Z`)
         },
         'Projeto': fields,
-        'Memória Caiçara': fields,
+        'Memória Caiçara': {
+            ...fields,
+            sexo: fields.sexo ?? null,
+            legendaFoto: fields.legendaFoto ?? null,
+            textoSecundario: fields.textoSecundario ?? null,
+        },
         'Mini-Museu': fields,
         'Documentos': fields,
     };
@@ -356,9 +380,29 @@ export async function postProjects({
     });
 }
 
+export async function getMemoriasCaicaras() {
+    return await prisma.memory.findMany({
+        orderBy: { createdAt: 'desc' },
+        select: {
+            id: true,
+            title: true,
+            content: true,
+            sexo: true,
+            legendaFoto: true,
+            textoSecundario: true,
+            coverImage: true,
+            videoUrl: true,
+            createdAt: true,
+        },
+    });
+}
+
 export async function postMemoriasCaicaras({
     title,
     content,
+    sexo,
+    legendaFoto,
+    textoSecundario,
     coverImage,
     videoUrl,
     adminId,
@@ -368,6 +412,9 @@ export async function postMemoriasCaicaras({
         data: {
             title,
             content,
+            sexo,
+            legendaFoto,
+            textoSecundario,
             coverImage,
             videoUrl,
             adminId,

@@ -1,0 +1,2 @@
+ALTER TABLE `memory`
+    ADD COLUMN `sexo` VARCHAR(191) NULL;

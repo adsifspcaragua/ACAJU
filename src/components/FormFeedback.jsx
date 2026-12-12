@@ -1,6 +1,9 @@
 const fieldLabels = {
   title: "Título ou nome",
   content: "Conteúdo",
+  legendaFoto: "Legenda da foto",
+  textoSecundario: "Texto secundário",
+  sexo: "Sexo",
   coordinator: "Coordenador",
   objective: "Objetivo",
   bodyContent: "Texto detalhado",

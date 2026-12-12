@@ -1,0 +1,19 @@
+.carouselWrapper {
+  padding-top: 34px;
+}
+
+.mainContent {
+  padding: 88px 24px 110px;
+}
+
+@media (max-width: 1199px) {
+  .carouselWrapper {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .mainContent {
+    padding: 64px 20px 88px;
+  }
+}

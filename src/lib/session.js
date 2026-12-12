@@ -31,7 +31,7 @@ export async function createSession(userId) {
 
     cookieStore.set('session', session, {
         httpOnly: true,
-        secure: true,
+        secure: process.env.NODE_ENV === 'production',
         expires: expiresAt,
         sameSite: 'lax',
         path: '/',
@@ -50,7 +50,7 @@ export async function updateSession() {
     const expires = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
     cookieStore.set('session', session, {
         httpOnly: true,
-        secure: true,
+        secure: process.env.NODE_ENV === 'production',
         expires: expires,
         sameSite: 'lax',
         path: '/',

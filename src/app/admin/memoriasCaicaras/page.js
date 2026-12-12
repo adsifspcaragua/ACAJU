@@ -48,6 +48,7 @@ export default function MemoriasCaicaras() {
               type="text" 
               id="memory-title"
               name="title"
+              defaultValue={state?.values?.title ?? ""}
               placeholder="Ex: Histórias do Mestre Pescador..." 
               style={styles.input}
               required
@@ -56,7 +57,50 @@ export default function MemoriasCaicaras() {
 
           <div style={styles.inputGroupFull}>
             <label htmlFor="memory-content" style={styles.label}>CONTEÚDO DA MEMÓRIA (TEXTO)</label>
-            <textarea id="memory-content" name="content" style={styles.input} required />
+            <textarea
+              id="memory-content"
+              name="content"
+              defaultValue={state?.values?.content ?? ""}
+              style={styles.input}
+              required
+            />
+          </div>
+
+          <div style={styles.inputGroupFull}>
+            <label htmlFor="memory-sexo" style={styles.label}>SEXO</label>
+            <select
+              id="memory-sexo"
+              name="sexo"
+              defaultValue={state?.values?.sexo ?? ""}
+              style={styles.input}
+            >
+              <option value="">Não informado</option>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </div>
+
+          <div style={styles.inputGroupFull}>
+            <label htmlFor="memory-legenda-foto" style={styles.label}>LEGENDA DA FOTO (OPCIONAL)</label>
+            <input
+              type="text"
+              id="memory-legenda-foto"
+              name="legendaFoto"
+              defaultValue={state?.values?.legendaFoto ?? ""}
+              placeholder="Ex: Barra do Juqueriquerê"
+              style={styles.input}
+            />
+          </div>
+
+          <div style={styles.inputGroupFull}>
+            <label htmlFor="memory-texto-secundario" style={styles.label}>TEXTO SECUNDÁRIO / CONTINUAÇÃO DA HISTÓRIA (OPCIONAL)</label>
+            <textarea
+              id="memory-texto-secundario"
+              name="textoSecundario"
+              rows={5}
+              defaultValue={state?.values?.textoSecundario ?? ""}
+              style={{ ...styles.input, height: "auto", resize: "vertical" }}
+            />
           </div>
 
           <div style={styles.row}>
@@ -82,6 +126,7 @@ export default function MemoriasCaicaras() {
                 type="text" 
                 id="memory-video"
                 name="videoUrl"
+                defaultValue={state?.values?.videoUrl ?? ""}
                 placeholder="insira aqui seu link do youtube" 
                 style={styles.input}
               />

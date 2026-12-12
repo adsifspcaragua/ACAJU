@@ -15,32 +15,42 @@ async function getCurrentAdminId() {
 }
 
 export async function loginAction(_prevState, formData) {
-  const rawData = {
-    email: formData.get('email'),
-    pass: formData.get('pass'),
-  };
+  const values = { email: '', pass: '' };
 
-  const validation = loginSchema.safeParse(rawData);
+  try {
+    const rawEmail = formData.get('email');
+    const rawPass = formData.get('pass');
+    values.email = typeof rawEmail === 'string' ? rawEmail : '';
+    values.pass = typeof rawPass === 'string' ? rawPass : '';
 
-  if (!validation.success) {
+    const validation = loginSchema.safeParse(values);
+
+    if (!validation.success) {
+      return {
+        error: 'Preencha os campos corretamente.',
+        errors: validation.error.flatten().fieldErrors,
+        values,
+      };
+    }
+
+    const admin = await autenticarAdmin(validation.data.email, validation.data.pass);
+
+    if (!admin) {
+      return {
+        error: 'E-mail ou senha incorretos.',
+        values,
+      };
+    }
+
+    await createSession(admin.id);
+    await logAdminAction(admin.id, 'LOGIN');
+  } catch (error) {
+    console.error('Erro ao fazer login:', error);
     return {
-      errors: validation.error.flatten().fieldErrors,
-      message: 'Preencha os campos corretamente.',
+      error: 'Não foi possível entrar agora. Tente novamente.',
+      values,
     };
   }
-
-  const { email, pass } = validation.data;
-
-  const admin = await autenticarAdmin(email, pass);
-
-  if (!admin) {
-    return {
-      message: 'E-mail ou senha incorretos.',
-    };
-  }
-
-  await createSession(admin.id);
-  await logAdminAction(admin.id, 'LOGIN');
 
   redirect('/admin/meuPerfil');
 }

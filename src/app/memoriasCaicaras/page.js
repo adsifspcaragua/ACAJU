@@ -1,27 +1,14 @@
-import React from "react";
 import NavbarACAJU from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Carrossel from "@/components/Carrossel";
 import MemoriasList from "@/components/MemoriasList";
+import { getMemoriasCaicaras } from "@/services/admServies";
+import pageStyles from "./MemoriasCaicaras.module.css";
 
-async function getMemorias() {
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-    const res = await fetch(`${baseUrl}/api/memorias`, {
-      cache: "no-store",
-    });
-
-    if (!res.ok) return [];
-
-    const data = await res.json();
-    return Array.isArray(data) ? data : data.memorias || [];
-  } catch {
-    return [];
-  }
-}
+export const dynamic = "force-dynamic";
 
 export default async function MemoriasPage() {
-  const memorias = await getMemorias();
+  const memorias = await getMemoriasCaicaras();
 
   const imagensBanner = [
     //"/carrossel/memorias1.jpeg",
@@ -33,38 +20,21 @@ export default async function MemoriasPage() {
     <div style={styles.container}>
       <NavbarACAJU />
 
-      <div className="carrossel-memorias">
+      <div className={pageStyles.carouselWrapper}>
         <Carrossel
           title="Memórias Caiçaras"
           images={imagensBanner}
+          imagePositions={{
+            "/carrossel/memorias2.jpeg": "center 10%",
+            "/carrossel/memorias3.jpeg": "center 45%",
+          }}
         />
       </div>
 
-      <style>{`
-        /* Padrão geral */
-        .carrossel-memorias img {
-          object-fit: cover !important;
-        }
-
-
-        /* Ajuste individual: memorias2.jpeg */
-        .carrossel-memorias img[src*="memorias2.jpeg"] {
-          object-position: center 10% !important;
-        }
-        .carrossel-memorias div[style*="memorias2.jpeg"] {
-          background-position: center 10% !important;
-        }
-
-        /* Ajuste individual: memorias3.jpeg */
-        .carrossel-memorias img[src*="memorias3.jpeg"] {
-          object-position: center 45% !important;
-        }
-        .carrossel-memorias div[style*="memorias3.jpeg"] {
-          background-position: center 45% !important;
-        }
-      `}</style>
-
-      <main style={styles.mainContent}>
+      <main
+        className={pageStyles.mainContent}
+        style={styles.mainContent}
+      >
         <header style={styles.introHeader}>
           <h2 style={styles.introTitle}>
             Antes das pontes, das ruas e dos condomínios, o Rio Juqueriquerê já era caminho, mesa e morada.
@@ -100,7 +70,6 @@ const styles = {
     width: "100%",
     maxWidth: "980px",
     margin: "0 auto",
-    padding: "70px 24px 110px 24px",
     boxSizing: "border-box",
     flexGrow: 1,
   },
