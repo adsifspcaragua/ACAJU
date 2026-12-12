@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Carrossel from '@/components/Carrossel';
@@ -9,16 +10,16 @@ const styles = {
     flexDirection: "column",
     minHeight: "100vh",
     width: "100%",
-    backgroundColor: "#f9f7f4", 
+    backgroundColor: "#f9f7f4",
     margin: 0,
     fontFamily: "'Inter', 'Segoe UI', sans-serif",
     color: "#333333",
   },
-  
+
   mainContent: {
     flexGrow: 1,
     width: "100%",
-    maxWidth: "900px", 
+    maxWidth: "900px",
     margin: "0 auto",
     padding: "50px 20px",
     display: "flex",
@@ -34,7 +35,7 @@ const styles = {
     textAlign: "justify",
     fontFamily: "'Poppins', 'Segoe UI', sans-serif",
   },
-  
+
   boldHighlight: {
     fontWeight: "bold",
     color: "#8C1717",
@@ -46,7 +47,7 @@ const styles = {
     borderRadius: "8px",
     margin: "10px 0 30px 0",
   },
-  
+
   quoteText: {
     fontSize: "18px",
     fontStyle: "italic",
@@ -63,22 +64,22 @@ const styles = {
     marginTop: "20px",
     boxShadow: "0 8px 24px rgba(140, 23, 23, 0.2)",
   },
-  
+
   actionTitle: {
     fontSize: "26px",
     fontWeight: "bold",
     margin: "0 0 15px 0",
   },
-  
+
   actionText: {
     fontSize: "16px",
     lineHeight: "1.6",
     color: "rgba(255, 255, 255, 0.9)",
     marginBottom: "30px",
   },
-  
+
   actionLink: {
-    backgroundColor: "#b32d2d", 
+    backgroundColor: "#b32d2d",
     padding: "12px 24px",
     borderRadius: "6px",
     fontSize: "15px",
@@ -101,24 +102,21 @@ const styles = {
 };
 
 export default function CasaCaicara() {
-
   const imagensBanner = [
-     "/carrossel/casaCaiçara1.jpeg", 
-    "/carrossel/casaCaiçara2.jpeg"  
+    "/carrossel/casaCaiçara1.jpeg",
+    "/carrossel/casaCaiçara2.jpeg"
   ];
 
   return (
     <div style={styles.container}>
-
       <Navbar />
 
-      <Carrossel 
-        title="Casa Caiçara Mini Museu" 
-        images={imagensBanner} 
+      <Carrossel
+        title="Casa Caiçara Mini Museu"
+        images={imagensBanner}
       />
 
       <main style={styles.mainContent}>
-        
         <p style={styles.paragraph}>
           A <strong style={styles.boldHighlight}>Casa Caiçara Mini Museu</strong> é um dos projetos da ACAJU com objetivo de salvaguardar as
           narrativas históricas e antropológicas da comunidade do Porto Novo e do modo de vida
@@ -164,18 +162,17 @@ export default function CasaCaicara() {
             comunidade, para a comunidade. Fundamentado na museologia social, é uma das práticas
             centrais da Casa Caiçara Mini Museu.
           </p>
-          <a href="#" style={styles.actionLink}>
+          <Link href="/participe" style={styles.actionLink}>
             Participar do Inventário <span>→</span>
-          </a>
+          </Link>
         </div>
-        
+
         <div style={styles.coordenacao}>
           Coordenação: <strong>Ana Maria Reis</strong>
         </div>
       </main>
 
       <Footer />
-
     </div>
   );
 }
