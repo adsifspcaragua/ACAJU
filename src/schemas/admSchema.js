@@ -47,7 +47,7 @@ export const createMutiraoSchema = z.object({
         .min(3, { message: 'O nome deve ter no mínimo 3 caracteres.' }),
 
     type: z.enum(['limpeza', 'plantio', 'outro'], {
-        errorMap: () => ({ message: 'Selecione um tipo válido de mutirão.' }),
+        error: 'Selecione um tipo válido de mutirão.',
     }),
 
     date: z
@@ -64,7 +64,7 @@ export const createMutiraoSchema = z.object({
         .min(3, { message: 'Informe o local completo.' }),
 
     environment: z.enum(['praia', 'rio', 'mangue', 'restinga', 'urbano'], {
-        errorMap: () => ({ message: 'Selecione um ambiente válido.' }),
+        error: 'Selecione um ambiente válido.',
     }),
 
     description: z
@@ -128,9 +128,9 @@ export const createMiniMuseuSchema = z.object({
         .min(3, { message: 'O título deve ter no mínimo 3 caracteres.' }),
 
     description: z
-        .string()
+        .string({ required_error: 'A descrição é obrigatória.' })
         .trim()
-        .optional(),
+        .min(1, { message: 'A descrição é obrigatória.' }),
 });
 
 

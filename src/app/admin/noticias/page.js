@@ -6,32 +6,13 @@ import GaleriaUpload from "@/components/GaleriaUpload";
 import CapaUpload from "@/components/CapaUpload";
 import { postNewsActions } from "@/actions/admActions";
 import "@/app/admin/page.admin.css";
-
-function getFieldError(errors, keys, fallbackKeywords = []) {
-  if (!errors || typeof errors !== "object") return "";
-
-  for (const key of keys) {
-    const val = errors[key];
-    if (Array.isArray(val) && val[0]) return val[0];
-    if (typeof val === "string" && val.trim()) return val;
-  }
-
-  for (const [key, val] of Object.entries(errors)) {
-    const lowerKey = key.toLowerCase();
-    const text = Array.isArray(val) ? val[0] : val;
-    if (typeof text !== "string" || !text.trim()) continue;
-
-    if (
-      fallbackKeywords.some(
-        (kw) => lowerKey.includes(kw) || text.toLowerCase().includes(kw)
-      )
-    ) {
-      return text;
-    }
-  }
-
-  return "";
-}
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getUploadWrapperStyle,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function PublicarNoticia() {
   const [state, formAction, isPending] = useActionState(postNewsActions, null);
@@ -42,7 +23,6 @@ export default function PublicarNoticia() {
   const [videoUrlValue, setVideoUrlValue] = useState("");
   const [galeriaFotos, setGaleriaFotos] = useState([]);
   const [solicitarAnalise, setSolicitarAnalise] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
   const [uploadKey, setUploadKey] = useState(0);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -50,24 +30,19 @@ export default function PublicarNoticia() {
     setIsMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (!state?.success) return;
-
-    formRef.current?.reset();
-    setTitleValue("");
-    setEditorContent("");
-    setVideoUrlValue("");
-    setGaleriaFotos([]);
-    setSolicitarAnalise(false);
-    setUploadKey((prev) => prev + 1);
-    setSuccessMessage(state.message || "Notícia publicada com sucesso!");
-
-    const timer = setTimeout(() => {
-      setSuccessMessage("");
-    }, 4000);
-
-    return () => clearTimeout(timer);
-  }, [state?.success, state?.timestamp, state?.message]);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Notícia publicada com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setTitleValue("");
+      setEditorContent("");
+      setVideoUrlValue("");
+      setGaleriaFotos([]);
+      setSolicitarAnalise(false);
+      setUploadKey((prev) => prev + 1);
+    },
+  );
 
   const titleError = getFieldError(state?.errors, ["title", "titulo"], [
     "title",
@@ -144,7 +119,7 @@ export default function PublicarNoticia() {
               placeholder="Ex: Resultado do último mutirão..."
               style={{
                 ...styles.input,
-                borderColor: titleError ? "#dc2626" : "#d1d5db",
+                ...getFieldBorderStyle(titleError),
               }}
               required
             />
@@ -181,13 +156,7 @@ export default function PublicarNoticia() {
           {/* ROW: CAPA E VÍDEO */}
           <div style={styles.row}>
             <div style={styles.inputGroupHalf}>
-              <div
-                style={{
-                  border: coverError ? "1px solid #dc2626" : "none",
-                  borderRadius: "8px",
-                  padding: coverError ? "8px" : "0",
-                }}
-              >
+              <div style={getUploadWrapperStyle(coverError)}>
                 {isMounted ? (
                   <CapaUpload
                     key={`capa-${uploadKey}`}
@@ -216,7 +185,7 @@ export default function PublicarNoticia() {
                 placeholder="insira aqui seu link do youtube"
                 style={{
                   ...styles.input,
-                  borderColor: videoError ? "#dc2626" : "#d1d5db",
+                  ...getFieldBorderStyle(videoError),
                 }}
               />
               {videoError && <span style={styles.errorText}>{videoError}</span>}
@@ -225,13 +194,7 @@ export default function PublicarNoticia() {
 
           {/* GALERIA DE FOTOS ADICIONAIS */}
           <div style={styles.inputGroupFull}>
-            <div
-              style={{
-                border: galleryError ? "1px solid #dc2626" : "none",
-                borderRadius: "8px",
-                padding: galleryError ? "8px" : "0",
-              }}
-            >
+            <div style={getUploadWrapperStyle(galleryError)}>
               <GaleriaUpload
                 key={`galeria-${uploadKey}`}
                 label="IMAGENS ADICIONAIS (GALERIA DA NOTÍCIA)"
@@ -396,21 +359,7 @@ const styles = {
     outline: "none",
     fontFamily: "inherit",
   },
-  errorText: {
-    color: "#dc2626",
-    fontSize: "13px",
-    fontWeight: "500",
-    marginTop: "2px",
-  },
-  successBanner: {
-    backgroundColor: "#ecfdf5",
-    border: "1px solid #10b981",
-    color: "#065f46",
-    padding: "14px 18px",
-    borderRadius: "8px",
-    fontSize: "14px",
-    fontWeight: "600",
-  },
+  ...adminFeedbackStyles,
   uploadContainer: {
     display: "flex",
     alignItems: "center",

@@ -6,7 +6,6 @@ import { decrypt } from '../lib/session'
 import { saveFileLocally } from '@/lib/upload';
 import { logAdminAction } from '@/lib/logger';
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers'
 
 async function getCurrentAdminId() {
@@ -38,6 +37,26 @@ function isImageFile(file) {
 
 function isPdfFile(file) {
     return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+}
+
+function validateCoverImageFile(file, emptyMessage = 'A imagem de capa é obrigatória.') {
+    if (!hasUploadedFile(file)) {
+        return emptyMessage;
+    }
+    if (!isImageFile(file)) {
+        return 'A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).';
+    }
+    return null;
+}
+
+function mergeValidationErrors(validation, extraErrors = {}) {
+    const fieldErrors = validation.success ? {} : { ...validation.error.flatten().fieldErrors };
+    for (const [key, message] of Object.entries(extraErrors)) {
+        if (message) {
+            fieldErrors[key] = [message];
+        }
+    }
+    return Object.keys(fieldErrors).length > 0 ? fieldErrors : null;
 }
 
 function databaseFailure(error, itemName) {
@@ -412,21 +431,29 @@ export async function postMutiraoAction(_prevState, formData) {
     };
 
     const validation = createMutiraoSchema.safeParse(rawData);
-
-    if (!validation.success) {
-        return validationFailure(validation);
-    }
-
     const coverFile = formData.get('coverImage');
+    const coverError = validateCoverImageFile(coverFile);
+    const errors = mergeValidationErrors(validation, { coverImage: coverError });
 
-    if (!coverFile || typeof coverFile === 'string' || coverFile.size === 0) {
-        return { error: "A imagem de capa é obrigatória." };
+    if (errors) {
+        return {
+            errors,
+            message: 'Revise os campos indicados e tente novamente.',
+        };
     }
 
-    const coverPath = await saveFileLocally(coverFile, 'mutiraoCover');
+    let coverPath;
+    try {
+        coverPath = await saveFileLocally(coverFile, 'mutiraoCover');
+    } catch (error) {
+        console.error('Erro ao salvar imagem de capa:', error);
+        return {
+            errors: { coverImage: ['Não foi possível salvar a imagem de capa.'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
+    }
 
     try {
-
         await postMutirao({
             ...validation.data,
             type: validation.data.type.toUpperCase(),
@@ -443,7 +470,11 @@ export async function postMutiraoAction(_prevState, formData) {
 
     revalidatePath('/admin/multiroes');
     revalidatePath('/mutirao');
-    redirect('/admin/multiroes');
+    return {
+        success: true,
+        message: 'Mutirão publicado com sucesso!',
+        timestamp: Date.now(),
+    };
 }
 
 export async function postProjectAction(_prevState, formData) {
@@ -462,26 +493,47 @@ export async function postProjectAction(_prevState, formData) {
     };
 
     const validation = createProjetoSchema.safeParse(rawData);
-
-    if (!validation.success)
-        return validationFailure(validation);
-
     const coverFile = formData.get('coverImage');
+    const coverError = validateCoverImageFile(coverFile);
+    const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
+    const galleryError = !galleryFiles.every(isImageFile)
+        ? 'A galeria aceita somente arquivos de imagem.'
+        : null;
+    const errors = mergeValidationErrors(validation, {
+        coverImage: coverError,
+        galleryImages: galleryError,
+    });
 
-    if (!coverFile || typeof coverFile === 'string' || coverFile.size === 0) {
-        return { error: "A imagem de capa é obrigatória." };
+    if (errors) {
+        return {
+            errors,
+            message: 'Revise os campos indicados e tente novamente.',
+        };
     }
 
-    const coverPath = await saveFileLocally(coverFile, 'projectsCover');
+    let coverPath;
+    try {
+        coverPath = await saveFileLocally(coverFile, 'projectsCover');
+    } catch (error) {
+        console.error('Erro ao salvar imagem de capa:', error);
+        return {
+            errors: { coverImage: ['Não foi possível salvar a imagem de capa.'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
+    }
 
-    const galleryFiles = formData.getAll('galleryImages');
     const imageUrls = [];
-
-    for (const file of galleryFiles) {
-        if (file && file.size > 0) {
+    try {
+        for (const file of galleryFiles) {
             const path = await saveFileLocally(file, 'projectsImages');
             if (path) imageUrls.push(path);
         }
+    } catch (error) {
+        console.error('Erro ao salvar fotos da galeria:', error);
+        return {
+            errors: { galleryImages: ['Não foi possível salvar as imagens da galeria.'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
     }
 
     try {
@@ -492,8 +544,8 @@ export async function postProjectAction(_prevState, formData) {
             coverImage: coverPath,
             adminId: currentAdminId,
             images: imageUrls,
-        })
-        await logAdminAction(currentAdminId, "POST PROJECTS")
+        });
+        await logAdminAction(currentAdminId, "POST PROJECTS");
     } catch (error) {
         console.error('Erro ao cadastrar projeto', error);
         return { error: databaseFailure(error, 'o projeto') };
@@ -501,7 +553,11 @@ export async function postProjectAction(_prevState, formData) {
 
     revalidatePath('/admin/projetos');
     revalidatePath('/projetos');
-    redirect('/admin/projetos');
+    return {
+        success: true,
+        message: 'Projeto publicado com sucesso!',
+        timestamp: Date.now(),
+    };
 }
 
 
@@ -515,34 +571,26 @@ export async function postMemoriasCaicarasAction(_prevState, formData) {
         }
 
         const validation = createMemoriaSchema.safeParse(values);
-        if (!validation.success) {
-            return {
-                error: 'Confira os campos da memória e tente novamente.',
-                errors: validation.error.flatten().fieldErrors,
-                values,
-            };
-        }
-
         const coverFile = formData.get('coverImage');
-        if (!hasUploadedFile(coverFile)) {
-            return { error: 'A imagem de capa é obrigatória.', values };
-        }
-        if (!isImageFile(coverFile)) {
+        const coverError = validateCoverImageFile(coverFile);
+        const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
+        const galleryError = !galleryFiles.every(isImageFile)
+            ? 'A galeria aceita somente arquivos de imagem.'
+            : null;
+        const errors = mergeValidationErrors(validation, {
+            coverImage: coverError,
+            galleryImages: galleryError,
+        });
+
+        if (errors) {
             return {
-                error: 'A imagem de capa precisa ser um arquivo de imagem válido.',
+                errors,
+                message: 'Revise os campos indicados e tente novamente.',
                 values,
             };
         }
 
         const coverPath = await saveFileLocally(coverFile, 'memoriasCover');
-        const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
-        if (!galleryFiles.every(isImageFile)) {
-            return {
-                error: 'A galeria aceita somente arquivos de imagem.',
-                values,
-            };
-        }
-
         const imageUrls = await Promise.all(
             galleryFiles.map((file) => saveFileLocally(file, 'memoriasImages')),
         );
@@ -557,6 +605,11 @@ export async function postMemoriasCaicarasAction(_prevState, formData) {
 
         revalidatePath('/admin/memoriasCaicaras');
         revalidatePath('/memoriasCaicaras');
+        return {
+            success: true,
+            message: 'Memória publicada com sucesso!',
+            timestamp: Date.now(),
+        };
     } catch (error) {
         console.error('Erro ao cadastrar memória caiçara:', error);
         const errorMessage = error?.code
@@ -564,8 +617,6 @@ export async function postMemoriasCaicarasAction(_prevState, formData) {
             : 'Não foi possível publicar a memória. Confira os dados e os arquivos e tente novamente.';
         return { error: errorMessage, values };
     }
-
-    redirect('/admin/memoriasCaicaras');
 }
 
 
@@ -581,15 +632,27 @@ export async function postMiniMuseuItemAction(_prevState, formData) {
     };
 
     const validation = createMiniMuseuSchema.safeParse(rawData);
-
-    if (!validation.success)
-        return validationFailure(validation);
-
     const coverFile = formData.get('coverImage');
-    if (!coverFile || typeof coverFile === 'string' || coverFile.size === 0) {
-        return { error: 'A imagem do item é obrigatória.' };
+    const coverError = validateCoverImageFile(coverFile, 'A imagem do item é obrigatória.');
+    const errors = mergeValidationErrors(validation, { coverImage: coverError });
+
+    if (errors) {
+        return {
+            errors,
+            message: 'Revise os campos indicados e tente novamente.',
+        };
     }
-    const coverPath = await saveFileLocally(coverFile, 'MiniMuseuImages');
+
+    let coverPath;
+    try {
+        coverPath = await saveFileLocally(coverFile, 'MiniMuseuImages');
+    } catch (error) {
+        console.error('Erro ao salvar imagem do item:', error);
+        return {
+            errors: { coverImage: ['Não foi possível salvar a imagem do item.'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
+    }
 
     try {
         await postMiniMuseuItem({
@@ -597,7 +660,7 @@ export async function postMiniMuseuItemAction(_prevState, formData) {
             imageUrl: coverPath,
             adminId: currentAdminId,
         });
-        await logAdminAction(currentAdminId, "Post mini museu")
+        await logAdminAction(currentAdminId, "Post mini museu");
     } catch (error) {
         console.error('Erro ao cadastrar mini museu', error);
         return { error: databaseFailure(error, 'o item do Mini-Museu') };
@@ -605,7 +668,11 @@ export async function postMiniMuseuItemAction(_prevState, formData) {
 
     revalidatePath('/admin/miniMuseu');
     revalidatePath('/miniMuseu');
-    redirect('/admin/miniMuseu');
+    return {
+        success: true,
+        message: 'Item do Mini-Museu publicado com sucesso!',
+        timestamp: Date.now(),
+    };
 }
 
 
@@ -621,18 +688,32 @@ export async function postDocumentAction(_prevState, formData) {
     };
 
     const validation = createDocumentoSchema.safeParse(rawData);
-
-    if (!validation.success)
-        return validationFailure(validation);
-
     const file = formData.get('file');
-    if (!file || typeof file === 'string' || file.size === 0) {
-        return { error: 'O arquivo PDF é obrigatório.' };
+    let fileError = null;
+    if (!hasUploadedFile(file)) {
+        fileError = 'O arquivo PDF é obrigatório.';
+    } else if (!isPdfFile(file)) {
+        fileError = 'Envie um arquivo PDF válido.';
     }
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        return { error: 'Envie um arquivo PDF válido.' };
+    const errors = mergeValidationErrors(validation, { file: fileError });
+
+    if (errors) {
+        return {
+            errors,
+            message: 'Revise os campos indicados e tente novamente.',
+        };
     }
-    const fileUrl = await saveFileLocally(file, 'documents');
+
+    let fileUrl;
+    try {
+        fileUrl = await saveFileLocally(file, 'documents');
+    } catch (error) {
+        console.error('Erro ao salvar arquivo PDF:', error);
+        return {
+            errors: { file: ['Não foi possível salvar o arquivo PDF.'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
+    }
 
     try {
         await postDocumentPost({
@@ -648,5 +729,9 @@ export async function postDocumentAction(_prevState, formData) {
     }
 
     revalidatePath('/admin/documentos');
-    redirect('/admin/documentos');
+    return {
+        success: true,
+        message: 'Documento publicado com sucesso!',
+        timestamp: Date.now(),
+    };
 }

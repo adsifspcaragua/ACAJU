@@ -1,29 +1,59 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import '@/app/admin/page.admin.css';
 import CapaUpload from "@/components/CapaUpload";
-import FormFeedback from "@/components/FormFeedback";
 import { postMiniMuseuItemAction } from '@/actions/admActions';
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  getUploadWrapperStyle,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function MiniMuseu() {
   const [state, formAction, isPending] = useActionState(postMiniMuseuItemAction, null);
+  const formRef = useRef(null);
+  const [titleValue, setTitleValue] = useState("");
+  const [descriptionValue, setDescriptionValue] = useState("");
+  const [uploadKey, setUploadKey] = useState(0);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Item do Mini-Museu publicado com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setTitleValue("");
+      setDescriptionValue("");
+      setUploadKey((prev) => prev + 1);
+    },
+  );
+
+  const titleError = getFieldError(state?.errors, ["title", "titulo"], ["title", "titulo", "título"]);
+  const coverError = getFieldError(
+    state?.errors,
+    ["coverImage", "capa", "cover", "imageUrl"],
+    ["capa", "cover", "imagem"],
+  );
+  const descriptionError = getFieldError(
+    state?.errors,
+    ["description", "descricao", "descrição"],
+    ["description", "descricao", "descrição"],
+  );
+  const generalError = getGeneralFormError(state);
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const description = String(formData.get("description") ?? "").trim();
-
-    if (!description) {
-      const textarea = event.currentTarget.querySelector("#museum-description");
-      textarea?.setCustomValidity("Preencha este campo.");
-      textarea?.reportValidity();
-      textarea?.setCustomValidity("");
-      return;
-    }
-
-    startTransition(() => formAction(formData));
+    setSuccessMessage("");
+    startTransition(() => formAction(new FormData(event.currentTarget)));
   };
 
   return (
@@ -39,25 +69,55 @@ export default function MiniMuseu() {
           </div>
         </div>
 
-        <form style={styles.card} onSubmit={handleSubmit}>
-          <FormFeedback state={state} />
-
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmit} noValidate>
           <div style={styles.inputGroupFull}>
             <label htmlFor="museum-title" style={styles.label}>TÍTULO DO ITEM</label>
-            <input id="museum-title" name="title" style={styles.input} required />
+            <input
+              id="museum-title"
+              name="title"
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
+              style={{ ...styles.input, ...getFieldBorderStyle(titleError) }}
+              required
+            />
+            {titleError && <span style={styles.errorText}>{titleError}</span>}
           </div>
 
-          <CapaUpload label="IMAGEM DO ITEM" />
+          <div style={styles.inputGroupFull}>
+            <div style={getUploadWrapperStyle(coverError)}>
+              {isMounted ? (
+                <CapaUpload
+                  key={`capa-${uploadKey}`}
+                  label="IMAGEM DO ITEM"
+                  name="coverImage"
+                />
+              ) : (
+                <div style={styles.inputGroupFull}>
+                  <span style={styles.label}>IMAGEM DO ITEM</span>
+                  <div style={styles.loadingContainer}>
+                    <span style={styles.loadingText}>Carregando...</span>
+                  </div>
+                </div>
+              )}
+            </div>
+            {coverError && <span style={styles.errorText}>{coverError}</span>}
+          </div>
 
           <div style={styles.inputGroupFull}>
             <label htmlFor="museum-description" style={styles.label}>DESCRIÇÃO</label>
             <textarea
               id="museum-description"
               name="description"
-              style={styles.textarea}
+              value={descriptionValue}
+              onChange={(e) => setDescriptionValue(e.target.value)}
+              style={{ ...styles.textarea, ...getFieldBorderStyle(descriptionError) }}
               required
             />
+            {descriptionError && <span style={styles.errorText}>{descriptionError}</span>}
           </div>
+
+          {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+          {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
 
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
@@ -165,8 +225,26 @@ const styles = {
     fontSize: "15px",
     color: "#374151",
     boxSizing: "border-box",
+    outline: "none",
     fontFamily: "inherit",
   },
+  loadingContainer: {
+    display: "flex",
+    alignItems: "center",
+    width: "100%",
+    height: "52px",
+    padding: "0 14px",
+    border: "1px solid #d1d5db",
+    borderRadius: "8px",
+    boxSizing: "border-box",
+    backgroundColor: "#ffffff",
+  },
+  loadingText: {
+    color: "#9ca3af",
+    fontSize: "14px",
+    fontFamily: "inherit",
+  },
+  ...adminFeedbackStyles,
   submitButton: {
     backgroundColor: "#085747",
     color: "#ffffff",

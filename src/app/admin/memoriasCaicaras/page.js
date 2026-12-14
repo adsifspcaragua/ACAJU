@@ -1,24 +1,74 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import GaleriaUpload from "@/components/GaleriaUpload"; 
 import CapaUpload from "@/components/CapaUpload";
-import FormFeedback from "@/components/FormFeedback";
 import '@/app/admin/page.admin.css';
 import { postMemoriasCaicarasAction } from '@/actions/admActions';
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  getUploadWrapperStyle,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function MemoriasCaicaras() {
   const [state, formAction, isPending] = useActionState(postMemoriasCaicarasAction, null);
+  const formRef = useRef(null);
+  const [titleValue, setTitleValue] = useState("");
+  const [contentValue, setContentValue] = useState("");
+  const [sexoValue, setSexoValue] = useState("");
+  const [legendaFotoValue, setLegendaFotoValue] = useState("");
+  const [textoSecundarioValue, setTextoSecundarioValue] = useState("");
+  const [videoUrlValue, setVideoUrlValue] = useState("");
   const [galeriaFotos, setGaleriaFotos] = useState([]);
+  const [uploadKey, setUploadKey] = useState(0);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Memória publicada com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setTitleValue("");
+      setContentValue("");
+      setSexoValue("");
+      setLegendaFotoValue("");
+      setTextoSecundarioValue("");
+      setVideoUrlValue("");
+      setGaleriaFotos([]);
+      setUploadKey((prev) => prev + 1);
+    },
+  );
+
+  const titleError = getFieldError(state?.errors, ["title", "titulo"], ["title", "titulo", "título"]);
+  const contentError = getFieldError(state?.errors, ["content", "conteudo", "conteúdo"], ["content", "conteudo", "conteúdo"]);
+  const sexoError = getFieldError(state?.errors, ["sexo"], ["sexo"]);
+  const legendaFotoError = getFieldError(state?.errors, ["legendaFoto"], ["legenda"]);
+  const textoSecundarioError = getFieldError(state?.errors, ["textoSecundario"], ["texto secundário", "texto secundario"]);
+  const coverError = getFieldError(
+    state?.errors,
+    ["coverImage", "capa", "cover", "cover_image"],
+    ["capa", "cover", "imagem de capa"],
+  );
+  const videoError = getFieldError(state?.errors, ["videoUrl", "video", "vídeo", "video_url"], ["video", "vídeo", "youtube"]);
+  const galleryError = getFieldError(
+    state?.errors,
+    ["galleryImages", "galeria", "gallery", "gallery_images"],
+    ["galeria", "gallery", "adicionais"],
+  );
+  const generalError = getGeneralFormError(state);
+
   const handleSubmitWithFiles = (event) => {
     event.preventDefault();
+    setSuccessMessage("");
     const formData = new FormData(event.currentTarget);
     galeriaFotos.forEach((file) => {
       formData.append('galleryImages', file);
@@ -39,20 +89,20 @@ export default function MemoriasCaicaras() {
           </div>
         </div>
 
-        <form style={styles.card} onSubmit={handleSubmitWithFiles}>
-          <FormFeedback state={state} />
-
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmitWithFiles} noValidate>
           <div style={styles.inputGroupFull}>
             <label htmlFor="memory-title" style={styles.label}>TÍTULO DA MEMÓRIA / FIGURA HOMENAGEADA</label>
             <input 
               type="text" 
               id="memory-title"
               name="title"
-              defaultValue={state?.values?.title ?? ""}
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
               placeholder="Ex: Histórias do Mestre Pescador..." 
-              style={styles.input}
+              style={{ ...styles.input, ...getFieldBorderStyle(titleError) }}
               required
             />
+            {titleError && <span style={styles.errorText}>{titleError}</span>}
           </div>
 
           <div style={styles.inputGroupFull}>
@@ -60,10 +110,12 @@ export default function MemoriasCaicaras() {
             <textarea
               id="memory-content"
               name="content"
-              defaultValue={state?.values?.content ?? ""}
-              style={styles.input}
+              value={contentValue}
+              onChange={(e) => setContentValue(e.target.value)}
+              style={{ ...styles.input, ...getFieldBorderStyle(contentError) }}
               required
             />
+            {contentError && <span style={styles.errorText}>{contentError}</span>}
           </div>
 
           <div style={styles.inputGroupFull}>
@@ -71,13 +123,15 @@ export default function MemoriasCaicaras() {
             <select
               id="memory-sexo"
               name="sexo"
-              defaultValue={state?.values?.sexo ?? ""}
-              style={styles.input}
+              value={sexoValue}
+              onChange={(e) => setSexoValue(e.target.value)}
+              style={{ ...styles.input, ...getFieldBorderStyle(sexoError) }}
             >
               <option value="">Não informado</option>
               <option value="M">Masculino</option>
               <option value="F">Feminino</option>
             </select>
+            {sexoError && <span style={styles.errorText}>{sexoError}</span>}
           </div>
 
           <div style={styles.inputGroupFull}>
@@ -86,10 +140,12 @@ export default function MemoriasCaicaras() {
               type="text"
               id="memory-legenda-foto"
               name="legendaFoto"
-              defaultValue={state?.values?.legendaFoto ?? ""}
+              value={legendaFotoValue}
+              onChange={(e) => setLegendaFotoValue(e.target.value)}
               placeholder="Ex: Barra do Juqueriquerê"
-              style={styles.input}
+              style={{ ...styles.input, ...getFieldBorderStyle(legendaFotoError) }}
             />
+            {legendaFotoError && <span style={styles.errorText}>{legendaFotoError}</span>}
           </div>
 
           <div style={styles.inputGroupFull}>
@@ -98,26 +154,33 @@ export default function MemoriasCaicaras() {
               id="memory-texto-secundario"
               name="textoSecundario"
               rows={5}
-              defaultValue={state?.values?.textoSecundario ?? ""}
-              style={{ ...styles.input, height: "auto", resize: "vertical" }}
+              value={textoSecundarioValue}
+              onChange={(e) => setTextoSecundarioValue(e.target.value)}
+              style={{ ...styles.input, height: "auto", resize: "vertical", ...getFieldBorderStyle(textoSecundarioError) }}
             />
+            {textoSecundarioError && <span style={styles.errorText}>{textoSecundarioError}</span>}
           </div>
 
           <div style={styles.row}>
 
             <div style={styles.inputGroupHalf}>
-              {isMounted ? (
-                <CapaUpload 
-                  label="IMAGEM DE CAPA" 
-                />
-              ) : (
-                <div style={styles.inputGroupHalf}>
-                  <span style={styles.label}>IMAGEM DE CAPA</span>
-                  <div style={styles.loadingContainer}>
-                    <span style={styles.loadingText}>Carregando...</span>
+              <div style={getUploadWrapperStyle(coverError)}>
+                {isMounted ? (
+                  <CapaUpload 
+                    key={`capa-${uploadKey}`}
+                    label="IMAGEM DE CAPA" 
+                    name="coverImage"
+                  />
+                ) : (
+                  <div style={styles.inputGroupHalf}>
+                    <span style={styles.label}>IMAGEM DE CAPA</span>
+                    <div style={styles.loadingContainer}>
+                      <span style={styles.loadingText}>Carregando...</span>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+              {coverError && <span style={styles.errorText}>{coverError}</span>}
             </div>
 
             <div style={styles.inputGroupHalf}>
@@ -126,18 +189,29 @@ export default function MemoriasCaicaras() {
                 type="text" 
                 id="memory-video"
                 name="videoUrl"
-                defaultValue={state?.values?.videoUrl ?? ""}
+                value={videoUrlValue}
+                onChange={(e) => setVideoUrlValue(e.target.value)}
                 placeholder="insira aqui seu link do youtube" 
-                style={styles.input}
+                style={{ ...styles.input, ...getFieldBorderStyle(videoError) }}
               />
+              {videoError && <span style={styles.errorText}>{videoError}</span>}
             </div>
           </div>
 
-          <GaleriaUpload 
-            label="IMAGENS ADICIONAIS (GALERIA DA MEMÓRIA)"
-            titulo="CLIQUE PARA SELECIONAR FOTOS ADICIONAIS"
-            onChange={setGaleriaFotos}
-          />
+          <div style={styles.inputGroupFull}>
+            <div style={getUploadWrapperStyle(galleryError)}>
+              <GaleriaUpload 
+                key={`galeria-${uploadKey}`}
+                label="IMAGENS ADICIONAIS (GALERIA DA MEMÓRIA)"
+                titulo="CLIQUE PARA SELECIONAR FOTOS ADICIONAIS"
+                onChange={setGaleriaFotos}
+              />
+            </div>
+            {galleryError && <span style={styles.errorText}>{galleryError}</span>}
+          </div>
+
+          {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+          {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
 
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
@@ -265,6 +339,7 @@ const styles = {
     fontSize: "14px",
     fontFamily: "inherit",
   },
+  ...adminFeedbackStyles,
   submitButton: {
     backgroundColor: "#085747",
     color: "#ffffff",

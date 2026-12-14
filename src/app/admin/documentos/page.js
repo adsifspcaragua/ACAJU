@@ -1,16 +1,45 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import '@/app/admin/page.admin.css';
 import { postDocumentAction } from '@/actions/admActions';
-import FormFeedback from '@/components/FormFeedback';
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function RepositorioDocumentos() {
   const [state, formAction, isPending] = useActionState(postDocumentAction, null);
+  const formRef = useRef(null);
+  const [titleValue, setTitleValue] = useState("");
+  const [descriptionValue, setDescriptionValue] = useState("");
+
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Documento publicado com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setTitleValue("");
+      setDescriptionValue("");
+    },
+  );
+
+  const titleError = getFieldError(state?.errors, ["title", "name", "nome"], ["title", "nome", "documento"]);
+  const descriptionError = getFieldError(
+    state?.errors,
+    ["description", "descricao", "descrição"],
+    ["description", "descricao", "descrição"],
+  );
+  const fileError = getFieldError(state?.errors, ["file", "arquivo", "pdf"], ["file", "arquivo", "pdf"]);
+  const generalError = getGeneralFormError(state);
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    setSuccessMessage("");
     startTransition(() => formAction(new FormData(event.currentTarget)));
   };
 
@@ -27,24 +56,33 @@ export default function RepositorioDocumentos() {
           </div>
         </div>
 
-        <form style={styles.card} onSubmit={handleSubmit}>
-          <FormFeedback state={state} />
-          
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmit} noValidate>
           <div style={styles.inputGroupFull}>
             <label htmlFor="document-title" style={styles.label}>NOME DO DOCUMENTO</label>
             <input 
               type="text" 
               id="document-title"
               name="title"
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
               placeholder="Ex: Estatuto da Associação 2026" 
-              style={styles.input}
+              style={{ ...styles.input, ...getFieldBorderStyle(titleError) }}
               required
             />
+            {titleError && <span style={styles.errorText}>{titleError}</span>}
           </div>
 
           <div style={styles.inputGroupFull}>
             <label htmlFor="document-description" style={styles.label}>DESCRIÇÃO DO DOCUMENTO</label>
-            <textarea id="document-description" name="description" style={styles.description} required />
+            <textarea
+              id="document-description"
+              name="description"
+              value={descriptionValue}
+              onChange={(e) => setDescriptionValue(e.target.value)}
+              style={{ ...styles.description, ...getFieldBorderStyle(descriptionError) }}
+              required
+            />
+            {descriptionError && <span style={styles.errorText}>{descriptionError}</span>}
           </div>
 
           <div style={styles.inputGroupFull}>
@@ -54,10 +92,14 @@ export default function RepositorioDocumentos() {
               id="document-file"
               name="file"
               accept=".pdf,application/pdf"
-              style={styles.input}
+              style={{ ...styles.input, ...getFieldBorderStyle(fileError) }}
               required
             />
+            {fileError && <span style={styles.errorText}>{fileError}</span>}
           </div>
+
+          {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+          {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
 
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
@@ -165,8 +207,10 @@ const styles = {
     fontSize: "15px",
     color: "#374151",
     boxSizing: "border-box",
+    outline: "none",
     fontFamily: "inherit",
   },
+  ...adminFeedbackStyles,
   uploadBox: {
     width: "100%",
     height: "52px",
