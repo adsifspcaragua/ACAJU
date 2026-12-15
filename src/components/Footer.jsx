@@ -1,7 +1,15 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
+import React from "react";
+import { FaGithub } from "react-icons/fa";
+
+const DEVELOPERS = [
+  { username: "ana-andrades", url: "https://github.com/ana-andrades" },
+  { username: "kevin4bmael", url: "https://github.com/kevin4bmael" },
+  { username: "carvalhoTG", url: "https://github.com/carvalhoTG" },
+  { username: "AngeloTPK", url: "https://github.com/AngeloTPK" },
+];
 
 export default function Footer() {
   return (
@@ -60,6 +68,26 @@ export default function Footer() {
             </div>
           </div>
 
+          <div style={styles.section}>
+            <h4 style={styles.columnTitle}>DESENVOLVIDO POR:</h4>
+            <ul style={styles.linkList}>
+              {DEVELOPERS.map((dev) => (
+                <li key={dev.username}>
+                  <a
+                    href={dev.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={styles.githubLink}
+                    aria-label={`GitHub de ${dev.username}`}
+                  >
+                    <FaGithub size={14} aria-hidden="true" />
+                    <span>{dev.username}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
         </div>
 
         <hr style={styles.divider} />
@@ -93,8 +121,8 @@ const styles = {
 
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-    gap: "36px",
+    gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
+    gap: "32px",
   },
   section: {
     display: "flex",
@@ -162,6 +190,14 @@ const styles = {
     color: "#bba8b0",
     textDecoration: "none",
     fontSize: "13px",
+  },
+  githubLink: {
+    color: "#bba8b0",
+    textDecoration: "none",
+    fontSize: "13px",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "8px",
   },
   address: {
     fontStyle: "normal",
