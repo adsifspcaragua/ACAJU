@@ -3,8 +3,14 @@
 import { useActionState, useEffect, useState } from "react";
 import { FiX } from "react-icons/fi";
 import { updateAdminPublicationAction } from "@/actions/admActions";
-import FormFeedback from "@/components/FormFeedback";
 import GaleriaUpload from "@/components/GaleriaUpload";
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  getUploadWrapperStyle,
+} from "@/lib/adminFormUtils";
 
 const fieldsByCategory = {
   Notícia: [
@@ -118,16 +124,6 @@ export default function EditPublicationModal({
       );
 
       try {
-        if (publication.category === "Mini-Museu") {
-          const desc = String(formData.get("description") ?? "").trim();
-          if (!desc) {
-            return {
-              error: "Preencha a descrição do item.",
-              values,
-            };
-          }
-        }
-
         formData.delete("galleryImages");
         selectedGalleryFiles.forEach((file) => {
           if (file) {
@@ -164,7 +160,7 @@ export default function EditPublicationModal({
           return { ...result, values: result.values ?? values };
         }
 
-        onUpdated(result.publication);
+        onUpdated(result.publication, result.message);
         onClose();
         return result;
       } catch (error) {
@@ -232,33 +228,23 @@ export default function EditPublicationModal({
     );
   };
 
-  const handleSubmitCapture = (event) => {
-    const form = event.currentTarget;
-    if (publication.category === "Mini-Museu") {
-      const descEl = form.querySelector("#publication-description");
-      if (descEl && !String(descEl.value ?? "").trim()) {
-        event.preventDefault();
-        descEl.setCustomValidity("Preencha este campo.");
-        descEl.reportValidity();
-        descEl.setCustomValidity("");
-        return;
-      }
-    }
-  };
-
   const activeCoverPreview = coverPreviewUrl || existingCoverImage;
   const isNewCoverSelected = Boolean(coverPreviewUrl);
   const currentFeedback =
     String(feedback?.values?.id ?? "") === String(publication.recordId)
       ? feedback
       : null;
+  const coverError = getFieldError(currentFeedback?.errors, ["coverImage", "capa", "cover", "imageUrl"], ["capa", "cover", "imagem"]);
+  const galleryError = getFieldError(currentFeedback?.errors, ["galleryImages", "galeria", "gallery"], ["galeria", "gallery"]);
+  const fileError = getFieldError(currentFeedback?.errors, ["file", "pdf"], ["pdf", "arquivo"]);
+  const generalError = getGeneralFormError(currentFeedback);
 
   return (
     <div style={styles.overlay}>
       <form
         action={formAction}
-        onSubmit={handleSubmitCapture}
         style={styles.modal}
+        noValidate
       >
         <header style={styles.header}>
           <div>
@@ -275,71 +261,74 @@ export default function EditPublicationModal({
           </button>
         </header>
 
-        <FormFeedback state={currentFeedback} />
         <input type="hidden" name="id" value={publication.recordId} />
         <input type="hidden" name="category" value={publication.category} />
 
-        {(fieldsByCategory[publication.category] ?? []).map((field) => (
-          <div key={field.name} style={styles.field}>
-            <label htmlFor={`publication-${field.name}`} style={styles.label}>
-              {field.label}
-            </label>
-            {field.type === "select" ? (
-              <select
-                id={`publication-${field.name}`}
-                name={field.name}
-                value={fieldValues[field.name] ?? ""}
-                onChange={(event) =>
-                  setFieldValues((current) => ({
-                    ...current,
-                    [field.name]: event.target.value,
-                  }))
-                }
-                required={field.required !== false}
-                style={styles.input}
-              >
-                {field.options.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            ) : field.multiline ? (
-              <textarea
-                id={`publication-${field.name}`}
-                name={field.name}
-                value={fieldValues[field.name] ?? ""}
-                onChange={(event) =>
-                  setFieldValues((current) => ({
-                    ...current,
-                    [field.name]: event.target.value,
-                  }))
-                }
-                required={field.required !== false}
-                minLength={field.minLength}
-                rows={field.name === "description" ? 4 : 6}
-                style={styles.textarea}
-              />
-            ) : (
-              <input
-                id={`publication-${field.name}`}
-                name={field.name}
-                type={field.type ?? "text"}
-                value={fieldValues[field.name] ?? ""}
-                onChange={(event) =>
-                  setFieldValues((current) => ({
-                    ...current,
-                    [field.name]: event.target.value,
-                  }))
-                }
-                required={field.required !== false}
-                minLength={field.minLength ?? (field.type ? undefined : 3)}
-                maxLength={field.maxLength}
-                style={styles.input}
-              />
-            )}
-          </div>
-        ))}
+        {(fieldsByCategory[publication.category] ?? []).map((field) => {
+          const fieldError = getFieldError(currentFeedback?.errors, [field.name]);
+          return (
+            <div key={field.name} style={styles.field}>
+              <label htmlFor={`publication-${field.name}`} style={styles.label}>
+                {field.label}
+              </label>
+              {field.type === "select" ? (
+                <select
+                  id={`publication-${field.name}`}
+                  name={field.name}
+                  value={fieldValues[field.name] ?? ""}
+                  onChange={(event) =>
+                    setFieldValues((current) => ({
+                      ...current,
+                      [field.name]: event.target.value,
+                    }))
+                  }
+                  required={field.required !== false}
+                  style={{ ...styles.input, ...getFieldBorderStyle(fieldError) }}
+                >
+                  {field.options.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              ) : field.multiline ? (
+                <textarea
+                  id={`publication-${field.name}`}
+                  name={field.name}
+                  value={fieldValues[field.name] ?? ""}
+                  onChange={(event) =>
+                    setFieldValues((current) => ({
+                      ...current,
+                      [field.name]: event.target.value,
+                    }))
+                  }
+                  required={field.required !== false}
+                  minLength={field.minLength}
+                  rows={field.name === "description" ? 4 : 6}
+                  style={{ ...styles.textarea, ...getFieldBorderStyle(fieldError) }}
+                />
+              ) : (
+                <input
+                  id={`publication-${field.name}`}
+                  name={field.name}
+                  type={field.type ?? "text"}
+                  value={fieldValues[field.name] ?? ""}
+                  onChange={(event) =>
+                    setFieldValues((current) => ({
+                      ...current,
+                      [field.name]: event.target.value,
+                    }))
+                  }
+                  required={field.required !== false}
+                  minLength={field.minLength ?? (field.type ? undefined : 3)}
+                  maxLength={field.maxLength}
+                  style={{ ...styles.input, ...getFieldBorderStyle(fieldError) }}
+                />
+              )}
+              {fieldError && <span style={styles.errorText}>{fieldError}</span>}
+            </div>
+          );
+        })}
 
         {coverCategories.includes(publication.category) && (
           <div style={styles.field}>
@@ -383,14 +372,15 @@ export default function EditPublicationModal({
               type="file"
               accept="image/*"
               onChange={handleCoverFileChange}
-              style={styles.fileInput}
+              style={{ ...styles.fileInput, ...getFieldBorderStyle(coverError) }}
             />
+            {coverError && <span style={styles.errorText}>{coverError}</span>}
           </div>
         )}
 
         {galleryCategories.includes(publication.category) && (
           <div style={styles.field}>
-            <label style={styles.label}>Galeria de imagens</label>
+            <span style={styles.label}>Galeria de imagens</span>
 
             {existingGalleryImages.length > 0 && (
               <div style={styles.gallery}>
@@ -417,11 +407,14 @@ export default function EditPublicationModal({
               </div>
             )}
 
-            <GaleriaUpload
-              label=""
-              titulo="CLIQUE PARA SELECIONAR FOTOS"
-              onChange={(files) => setSelectedGalleryFiles(files)}
-            />
+            <div style={getUploadWrapperStyle(galleryError)}>
+              <GaleriaUpload
+                label=""
+                titulo="CLIQUE PARA SELECIONAR FOTOS"
+                onChange={(files) => setSelectedGalleryFiles(files)}
+              />
+            </div>
+            {galleryError && <span style={styles.errorText}>{galleryError}</span>}
           </div>
         )}
 
@@ -448,10 +441,13 @@ export default function EditPublicationModal({
               onChange={(event) =>
                 setSelectedDocumentFile(event.target.files?.[0] ?? null)
               }
-              style={styles.fileInput}
+              style={{ ...styles.fileInput, ...getFieldBorderStyle(fileError) }}
             />
+            {fileError && <span style={styles.errorText}>{fileError}</span>}
           </div>
         )}
+
+        {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
 
         <footer style={styles.footer}>
           <button
@@ -611,4 +607,5 @@ const styles = {
     color: "#ffffff",
     cursor: "pointer",
   },
+  ...adminFeedbackStyles,
 };

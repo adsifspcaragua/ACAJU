@@ -7,6 +7,7 @@ import DeletePublicationDialog from "@/components/DeletePublicationDialog";
 import { FiEdit, FiFilter, FiTrash2 } from "react-icons/fi";
 import { getBadgeStyle, styles } from "./GerenciarPublicacoes.styles";
 import '@/app/admin/page.admin.css';
+import { adminFeedbackStyles, useAutoDismissSuccess } from "@/lib/adminFormUtils";
 
 const tabs = ["Todas", "Notícia", "Mutirão", "Projeto", "Memória Caiçara", "Mini-Museu", "Documentos"];
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
@@ -17,6 +18,11 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
   const [actionError, setActionError] = useState('');
   const [editingItem, setEditingItem] = useState(null);
   const [deletingItem, setDeletingItem] = useState(null);
+  const [successState, setSuccessState] = useState(null);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    successState,
+    "Publicação atualizada com sucesso!",
+  );
 
   const filteredPublications = activeTab === "Todas"
     ? publications
@@ -24,10 +30,11 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
 
   const handleDelete = (publication) => {
     setActionError('');
+    setSuccessMessage('');
     setDeletingItem(publication);
   };
 
-  const handleUpdated = (updatedPublication) => {
+  const handleUpdated = (updatedPublication, message) => {
     setPublications((current) => current.map((publication) => (
       publication.id === updatedPublication.id
         ? {
@@ -41,6 +48,11 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
           }
         : publication
     )));
+    setSuccessState({
+      success: true,
+      message: message || "Publicação atualizada com sucesso!",
+      timestamp: Date.now(),
+    });
   };
 
   return (
@@ -75,6 +87,11 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
 
         {loadError && <p role="alert" style={styles.errorMessage}>{loadError}</p>}
         {actionError && <p role="alert" style={styles.errorMessage}>{actionError}</p>}
+        {successMessage && (
+          <div style={{ ...adminFeedbackStyles.successBanner, width: "100%", maxWidth: "1200px", marginBottom: "12px", boxSizing: "border-box" }}>
+            {successMessage}
+          </div>
+        )}
         {warnings.map((warning) => <output key={warning} style={styles.warningMessage}>{warning}</output>)}
 
         <div style={styles.card}>
@@ -112,7 +129,10 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
                         aria-label={`Editar ${publication.title}`}
                         title="Editar publicação"
                         style={styles.actionBtnEdit}
-                        onClick={() => setEditingItem(publication)}
+                        onClick={() => {
+                          setSuccessMessage('');
+                          setEditingItem(publication);
+                        }}
                       >
                         <FiEdit size={16} />
                       </button>
@@ -140,6 +160,7 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
       </main>
 
       <EditPublicationModal
+        key={editingItem?.id ?? "edit-publication-modal"}
         publication={editingItem}
         onClose={() => setEditingItem(null)}
         onUpdated={handleUpdated}
