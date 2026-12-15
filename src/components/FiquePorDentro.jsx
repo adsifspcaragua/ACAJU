@@ -43,7 +43,7 @@ const NOTICIAS_PADRAO = [
 
 export default function FiquePorDentro({
   noticias = NOTICIAS_PADRAO,
-  linkTodasNoticias = "/noticias",
+  linkTodasNoticias = "../noticias",
 }) {
   const [startIndex, setStartIndex] = useState(0);
   const [hoveredCard, setHoveredCard] = useState(null);
