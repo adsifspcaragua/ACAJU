@@ -51,7 +51,7 @@ export default function PasswordInput({
           title={showPassword ? "Ocultar senha" : "Mostrar senha"}
           style={styles.toggleButton}
         >
-          {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+          {showPassword ? <FiEye size={18} /> : <FiEyeOff size={18} />}
         </button>
       )}
     </div>

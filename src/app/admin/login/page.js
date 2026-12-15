@@ -1,12 +1,14 @@
 "use client";
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { loginAction } from '@/actions/auth';
+import PasswordInput from '@/components/PasswordInput';
 import '@/app/admin/page.admin.css';
 
 
 export default function Login() {
   const [state, formAction, isPending] = useActionState(loginAction, null);
+  const [pass, setPass] = useState("");
 
   return (
     <div style={styles.page}>
@@ -42,11 +44,11 @@ export default function Login() {
 
         <div style={styles.inputGroup}>
           <label style={styles.label} htmlFor="pass">Senha</label>
-          <input
-            type="password"
+          <PasswordInput
             id="pass"
             name="pass"
-            defaultValue={state?.values?.pass ?? ""}
+            value={pass}
+            onChange={(event) => setPass(event.target.value)}
             placeholder="••••••••"
             style={styles.input}
             required
