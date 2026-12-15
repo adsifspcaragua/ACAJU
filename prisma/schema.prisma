@@ -140,6 +140,7 @@ model Project {
   bodyContent String   @db.Text
   coverImage  String
   videoUrl    String?
+  pdfUrl      String?  // URL do PDF upado (opcional)
   status      Status   @default(APPROVED)
   createdAt   DateTime @default(now())
 

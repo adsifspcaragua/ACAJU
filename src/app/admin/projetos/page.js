@@ -23,6 +23,7 @@ export default function GerenciarProjetos() {
   const [objectiveValue, setObjectiveValue] = useState("");
   const [contentValue, setContentValue] = useState("");
   const [videoUrlValue, setVideoUrlValue] = useState("");
+  const [pdfUrlValue, setPdfUrlValue] = useState("");
   const [solicitarAnalise, setSolicitarAnalise] = useState(false);
   const [galeriaFotos, setGaleriaFotos] = useState([]);
   const [uploadKey, setUploadKey] = useState(0);
@@ -42,6 +43,7 @@ export default function GerenciarProjetos() {
       setObjectiveValue("");
       setContentValue("");
       setVideoUrlValue("");
+      setPdfUrlValue("");
       setGaleriaFotos([]);
       setSolicitarAnalise(false);
       setUploadKey((prev) => prev + 1);
@@ -58,6 +60,11 @@ export default function GerenciarProjetos() {
     ["capa", "cover", "imagem de capa"],
   );
   const videoError = getFieldError(state?.errors, ["videoUrl", "video", "vídeo", "video_url"], ["video", "vídeo", "youtube"]);
+  const pdfError = getFieldError(
+    state?.errors,
+    ["pdfUrl", "pdf", "pdf_url", "documento"],
+    ["pdf", "documento", "link do pdf"],
+  );
   const galleryError = getFieldError(
     state?.errors,
     ["galleryImages", "galeria", "gallery", "gallery_images"],
@@ -146,7 +153,6 @@ export default function GerenciarProjetos() {
           </div>
 
           <div style={styles.row}>
-
             <div style={styles.inputGroupHalf}>
               <div style={getUploadWrapperStyle(coverError)}>
                 {isMounted ? (
@@ -180,6 +186,20 @@ export default function GerenciarProjetos() {
               />
               {videoError && <span style={styles.errorText}>{videoError}</span>}
             </div>
+          </div>
+
+          <div style={styles.inputGroupFull}>
+            <label htmlFor="project-pdf" style={styles.label}>LINK DO PDF (OPCIONAL)</label>
+            <input 
+              type="url" 
+              id="project-pdf"
+              name="pdfUrl"
+              value={pdfUrlValue}
+              onChange={(e) => setPdfUrlValue(e.target.value)}
+              placeholder="Insira aqui o link do PDF (ex: Google Drive ou site)" 
+              style={{ ...styles.input, ...getFieldBorderStyle(pdfError) }}
+            />
+            {pdfError && <span style={styles.errorText}>{pdfError}</span>}
           </div>
 
           <div style={styles.inputGroupFull}>

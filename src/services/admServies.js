@@ -35,11 +35,11 @@ export async function getAdminPublications() {
             category: 'Projeto',
             query: () => prisma.project.findMany({
                 where: { status: 'APPROVED' },
-                select: { id: true, title: true, coordinator: true, objective: true, bodyContent: true, videoUrl: true, coverImage: true, images: { select: { url: true } }, createdAt: true, ADM: { select: { name: true } } },
+                select: { id: true, title: true, coordinator: true, objective: true, bodyContent: true, videoUrl: true, pdfUrl: true, coverImage: true, images: { select: { url: true } }, createdAt: true, ADM: { select: { name: true } } },
             }),
             getTitle: (record) => record.title,
             getContent: (record) => record.bodyContent,
-            getFields: (record) => ({ title: record.title, coordinator: record.coordinator, objective: record.objective, bodyContent: record.bodyContent, videoUrl: record.videoUrl ?? '' }),
+            getFields: (record) => ({ title: record.title, coordinator: record.coordinator, objective: record.objective, bodyContent: record.bodyContent, videoUrl: record.videoUrl ?? '', pdfUrl: record.pdfUrl ?? '' }),
             getMedia: (record) => ({ coverImage: record.coverImage, galleryImages: record.images.map((image) => image.url) }),
         },
         {
@@ -202,6 +202,7 @@ export async function getAdminPendingPublications() {
             objetivo: item.objective,
             imagemCapa: item.coverImage,
             videoUrl: item.videoUrl,
+            pdfUrl: item.pdfUrl,
             galeria: item.images.map((image) => image.url),
         })),
     ].sort((first, second) => new Date(second.data) - new Date(first.data));
@@ -352,6 +353,7 @@ export async function postProjects({
     bodyContent,
     coverImage,
     videoUrl,
+    pdfUrl,
     status,
     adminId,
     images = [],
@@ -364,6 +366,7 @@ export async function postProjects({
             bodyContent,
             coverImage,
             videoUrl: videoUrl || null,
+            pdfUrl: pdfUrl || null,
             status,
             adminId,
             ...(images.length > 0 && {

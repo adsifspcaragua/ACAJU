@@ -489,6 +489,7 @@ export async function postProjectAction(_prevState, formData) {
         objective: formData.get('objective'),
         content: formData.get('content'),
         videoUrl: formData.get('videoUrl'),
+        pdfUrl: formData.get('pdfUrl'),
         requiresReview: formData.get('requiresReview'),
     };
 
@@ -499,9 +500,21 @@ export async function postProjectAction(_prevState, formData) {
     const galleryError = !galleryFiles.every(isImageFile)
         ? 'A galeria aceita somente arquivos de imagem.'
         : null;
+
+    const rawPdfUrl = String(formData.get('pdfUrl') ?? '').trim();
+    let pdfError = null;
+    if (rawPdfUrl) {
+        try {
+            new URL(rawPdfUrl);
+        } catch {
+            pdfError = 'Informe um link válido para o PDF (ex: https://...).';
+        }
+    }
+
     const errors = mergeValidationErrors(validation, {
         coverImage: coverError,
         galleryImages: galleryError,
+        pdfUrl: pdfError,
     });
 
     if (errors) {
@@ -540,6 +553,7 @@ export async function postProjectAction(_prevState, formData) {
         await postProjects({
             ...validation.data,
             bodyContent: validation.data.content,
+            pdfUrl: rawPdfUrl || null,
             status: validation.data.requiresReview ? 'PENDING' : 'APPROVED',
             coverImage: coverPath,
             adminId: currentAdminId,
@@ -559,7 +573,6 @@ export async function postProjectAction(_prevState, formData) {
         timestamp: Date.now(),
     };
 }
-
 
 export async function postMemoriasCaicarasAction(_prevState, formData) {
     let values = {};
@@ -619,7 +632,6 @@ export async function postMemoriasCaicarasAction(_prevState, formData) {
     }
 }
 
-
 export async function postMiniMuseuItemAction(_prevState, formData) {
     const currentAdminId = await getCurrentAdminId();
     if (!currentAdminId) {
@@ -674,7 +686,6 @@ export async function postMiniMuseuItemAction(_prevState, formData) {
         timestamp: Date.now(),
     };
 }
-
 
 export async function postDocumentAction(_prevState, formData) {
     const currentAdminId = await getCurrentAdminId();
