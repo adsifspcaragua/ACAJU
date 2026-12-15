@@ -1,17 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect } from "react";
 import { reviewAdminPublicationAction } from '@/actions/admActions';
 import FormFeedback from '@/components/FormFeedback';
 
-export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, onEdit, item }) {
-  const [mostrarRejeicao, setMostrarRejeicao] = useState(false);
+export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, onEdit, onDelete, item }) {
   const [reviewState, reviewAction, isPending] = useActionState(reviewAdminPublicationAction, null);
 
   useEffect(() => {
     if (!reviewState?.success || !item) return;
-    onReviewed(item.id);
-    setMostrarRejeicao(false);
+    onReviewed(item.id, reviewState.message);
     onClose();
   }, [reviewState, item, onReviewed, onClose]);
 
@@ -20,7 +18,6 @@ export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, on
   const isProjeto = item.tipo?.toUpperCase() === "PROJETO";
 
   const handleCloseModal = () => {
-    setMostrarRejeicao(false);
     onClose();
   };
 
@@ -122,19 +119,6 @@ export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, on
         <form action={reviewAction} style={styles.reviewForm}>
           <input type="hidden" name="id" value={item.recordId} />
           <input type="hidden" name="category" value={item.category} />
-          {mostrarRejeicao && (
-            <div style={styles.rejeicaoBox}>
-              <label htmlFor="review-reason" style={styles.labelRejeicao}>JUSTIFICATIVA DA REJEIÇÃO (OBRIGATÓRIA)</label>
-              <textarea
-                id="review-reason"
-                name="reason"
-                required
-                minLength={5}
-                placeholder="Explique o motivo da rejeição..."
-                style={styles.textarea}
-              />
-            </div>
-          )}
           <div style={styles.buttonGroup}>
             <button
               type="button"
@@ -147,15 +131,14 @@ export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, on
             <button type="submit" name="decision" value="APPROVED" disabled={isPending} style={styles.btnAprovar}>
               {isPending ? 'Salvando...' : 'Aprovar'}
             </button>
-            {mostrarRejeicao ? (
-              <button type="submit" name="decision" value="REJECTED" disabled={isPending} style={styles.btnRejeitar}>
-                Confirmar rejeição
-              </button>
-            ) : (
-              <button type="button" onClick={() => setMostrarRejeicao(true)} style={styles.btnRejeitar}>
-                Rejeitar
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => onDelete(item)}
+              disabled={isPending}
+              style={styles.btnRejeitar}
+            >
+              Excluir
+            </button>
           </div>
         </form>
 
@@ -383,39 +366,5 @@ const styles = {
     cursor: "pointer",
     fontWeight: "bold",
     fontSize: "14px",
-  },
-  rejeicaoBox: {
-    padding: "20px",
-    borderRadius: "8px",
-    backgroundColor: "#FFFF",     
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-  },
-  labelRejeicao: {
-    fontWeight: "bold",
-    fontSize: "12px",
-    color: "#374151",
-  },
-  textarea: {
-    width: "100%",
-    height: "90px",
-    padding: "10px",
-    borderRadius: "6px",
-    border: "1px solid #e5e7eb",
-    resize: "vertical",
-    outline: "none",
-    fontFamily: "inherit",
-    boxSizing: "border-box",
-  },
-  btnConfirmar: {
-    backgroundColor: "#991b1b",
-    color: "white",
-    padding: "10px 20px",
-    borderRadius: "6px",
-    border: "none",
-    cursor: "pointer",
-    fontWeight: "bold",
-    fontSize: "13px",
   },
 };

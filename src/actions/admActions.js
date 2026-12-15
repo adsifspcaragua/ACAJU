@@ -134,7 +134,16 @@ export async function reviewAdminPublicationAction(_prevState, formData) {
         await logAdminAction(currentAdminId, `${action} ${category} ${id}`.slice(0, 191));
         revalidatePath('/admin/pendencias');
         revalidatePath('/admin/gerenciarPublicacoes');
-        return { success: true, id: `${category}-${id}` };
+        if (decision === 'APPROVED') {
+            revalidatePath(category === 'Notícia' ? '/noticias' : '/projetos');
+        }
+        return {
+            success: true,
+            id: `${category}-${id}`,
+            message: decision === 'APPROVED'
+                ? (category === 'Projeto' ? 'Projeto publicado com sucesso!' : 'Notícia publicada com sucesso!')
+                : 'Publicação rejeitada.',
+        };
     } catch (error) {
         console.error('Erro ao analisar publicação:', error);
         return { error: databaseFailure(error, 'a publicação') };
@@ -319,6 +328,7 @@ export async function deleteAdminPublicationAction(category, id) {
         await deleteAdminPublication({ category, id });
         await logAdminAction(currentAdminId, `EXCLUIU ${category} ${id}`.slice(0, 191));
         revalidatePath('/admin/gerenciarPublicacoes');
+        revalidatePath('/admin/pendencias');
         if (category === 'Memória Caiçara') {
             revalidatePath('/memoriasCaicaras');
         }
@@ -456,9 +466,14 @@ export async function postNewsActions(_prevState, formData) {
 
     revalidatePath('/admin/noticias');
     revalidatePath('/noticias');
+    if (validation.data.requiresReview) {
+        revalidatePath('/admin/pendencias');
+    }
     return {
         success: true,
-        message: 'Notícia publicada com sucesso!',
+        message: validation.data.requiresReview
+            ? 'Notícia enviada para análise com sucesso!'
+            : 'Notícia publicada com sucesso!',
         timestamp: Date.now(),
     };
 }
@@ -603,9 +618,14 @@ export async function postProjectAction(_prevState, formData) {
 
     revalidatePath('/admin/projetos');
     revalidatePath('/projetos');
+    if (validation.data.requiresReview) {
+        revalidatePath('/admin/pendencias');
+    }
     return {
         success: true,
-        message: 'Projeto publicado com sucesso!',
+        message: validation.data.requiresReview
+            ? 'Projeto enviado para análise com sucesso!'
+            : 'Projeto publicado com sucesso!',
         timestamp: Date.now(),
     };
 }
