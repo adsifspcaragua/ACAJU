@@ -121,17 +121,30 @@ export async function getAdminPublications() {
         }
     }));
 
-    const editLogs = await prisma.aDMLOG.findMany({
-        where: { action: { startsWith: 'EDITOU ' } },
-        orderBy: { loginAt: 'desc' },
-        select: {
-            action: true,
-            loginAt: true,
-            ADM: { select: { name: true } },
-        },
-    });
+    const [editLogs, approvalLogs] = await Promise.all([
+        prisma.aDMLOG.findMany({
+            where: { action: { startsWith: 'EDITOU ' } },
+            orderBy: { loginAt: 'desc' },
+            select: {
+                action: true,
+                loginAt: true,
+                ADM: { select: { name: true } },
+            },
+        }),
+        prisma.aDMLOG.findMany({
+            where: { action: { startsWith: 'APROVOU ' } },
+            orderBy: { loginAt: 'desc' },
+            select: {
+                action: true,
+                loginAt: true,
+                ADM: { select: { name: true } },
+            },
+        }),
+    ]);
     const latestEdits = new Map();
+    const latestApprovals = new Map();
     const categories = ['Notícia', 'Mutirão', 'Projeto', 'Memória Caiçara', 'Mini-Museu', 'Documentos'];
+    const approvalCategories = ['Notícia', 'Projeto'];
 
     for (const log of editLogs) {
         const category = categories.find((value) => log.action.startsWith(`EDITOU ${value} `));
@@ -146,10 +159,23 @@ export async function getAdminPublications() {
         }
     }
 
+    for (const log of approvalLogs) {
+        const category = approvalCategories.find((value) => log.action.startsWith(`APROVOU ${value} `));
+        if (!category) continue;
+        const recordId = log.action.slice(`APROVOU ${category} `.length);
+        const key = `${category}-${recordId}`;
+        if (!latestApprovals.has(key)) {
+            latestApprovals.set(key, {
+                approvedByName: log.ADM?.name ?? 'Administrador não identificado',
+            });
+        }
+    }
+
     const publications = results.flatMap((result) => result.publications)
         .map((publication) => ({
             ...publication,
             ...(latestEdits.get(publication.id) ?? { updatedAt: null, updatedByName: null }),
+            ...(latestApprovals.get(publication.id) ?? { approvedByName: null }),
         }))
         .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt));
 

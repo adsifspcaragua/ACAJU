@@ -104,6 +104,7 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
                 <th style={styles.thCenter}>CRIADA EM</th>
                 <th style={styles.thCenter}>ALTERADA EM</th>
                 <th style={styles.thCenter}>ALTERADO POR</th>
+                <th style={styles.thCenter}>APROVADO POR</th>
                 <th style={styles.thCenter}>AÇÕES</th>
               </tr>
             </thead>
@@ -122,6 +123,11 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
                     {publication.updatedAt ? dateFormatter.format(new Date(publication.updatedAt)) : 'Ainda não alterada'}
                   </td>
                   <td style={styles.tdCenterText}>{publication.updatedByName ?? '-'}</td>
+                  <td style={styles.tdCenterText}>
+                    {publication.category === 'Notícia' || publication.category === 'Projeto'
+                      ? (publication.approvedByName ?? '-')
+                      : '-'}
+                  </td>
                   <td style={styles.tdCenter}>
                     <div style={styles.actionGroup}>
                       <button
@@ -151,7 +157,7 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
               ))}
               {filteredPublications.length === 0 && (
                 <tr>
-                  <td colSpan={7} style={styles.emptyCell}>Nenhuma publicação encontrada.</td>
+                  <td colSpan={8} style={styles.emptyCell}>Nenhuma publicação encontrada.</td>
                 </tr>
               )}
             </tbody>
