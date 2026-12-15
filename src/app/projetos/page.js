@@ -99,19 +99,19 @@ export default async function ProjetosPage() {
             ação é planejada em conjunto com a comunidade para gerar impacto
             positivo e duradouro na região.
           </p>
-          <div style={styles.introNote}>
-            Em breve, nossos projetos em andamento e realizações estarão
-            disponíveis aqui.
-          </div>
         </header>
 
-        {projects.length > 0 && (
-          <section style={styles.projectsSection}>
-            <div style={styles.sectionHeader}>
-              <h2 style={styles.sectionTitle}>Nossos Projetos</h2>
-              <div style={styles.sectionLine} />
-            </div>
+        <section style={styles.projectsSection}>
+          <div style={styles.sectionHeader}>
+            <h2 style={styles.sectionTitle}>Nossos Projetos</h2>
+            <div style={styles.sectionLine} />
+          </div>
 
+          {projects.length === 0 ? (
+            <p style={styles.emptyMessage}>
+              Nenhum projeto disponível no momento.
+            </p>
+          ) : (
             <div className="projetos-grid">
               {projects.map((project) => {
                 const safePdfUrl = resolveExternalUrl(project.pdfUrl);
@@ -183,8 +183,8 @@ export default async function ProjetosPage() {
                 );
               })}
             </div>
-          </section>
-        )}
+          )}
+        </section>
       </main>
 
       <Footer />
@@ -229,15 +229,15 @@ const styles = {
     lineHeight: "1.65",
     color: "#4a4542",
   },
-  introNote: {
-    borderLeft: "2px solid #740405",
-    paddingLeft: "16px",
-    fontSize: "13px",
-    lineHeight: "1.6",
-    color: "#6a635f",
-  },
   projectsSection: {
     width: "100%",
+  },
+  emptyMessage: {
+    fontSize: "16px",
+    color: "#6a635f",
+    padding: "40px 20px",
+    textAlign: "center",
+    margin: 0,
   },
   sectionHeader: {
     display: "flex",
