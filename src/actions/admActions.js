@@ -134,7 +134,16 @@ export async function reviewAdminPublicationAction(_prevState, formData) {
         await logAdminAction(currentAdminId, `${action} ${category} ${id}`.slice(0, 191));
         revalidatePath('/admin/pendencias');
         revalidatePath('/admin/gerenciarPublicacoes');
-        return { success: true, id: `${category}-${id}` };
+        if (decision === 'APPROVED') {
+            revalidatePath(category === 'Notícia' ? '/noticias' : '/projetos');
+        }
+        return {
+            success: true,
+            id: `${category}-${id}`,
+            message: decision === 'APPROVED'
+                ? (category === 'Projeto' ? 'Projeto publicado com sucesso!' : 'Notícia publicada com sucesso!')
+                : 'Publicação rejeitada.',
+        };
     } catch (error) {
         console.error('Erro ao analisar publicação:', error);
         return { error: databaseFailure(error, 'a publicação') };
@@ -166,16 +175,10 @@ export async function updateAdminPublicationAction(_prevState, formData) {
         }
 
         const validation = schema.safeParse(values);
-        if (!validation.success) {
-            return {
-                error: 'Confira os campos da publicação e tente novamente.',
-                errors: validation.error.flatten().fieldErrors,
-                values,
-            };
-        }
-
-        const media = {};
         const coverFile = formData.get('coverImage');
+        const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
+        const documentFile = formData.get('file');
+
         const coverFolders = {
             'Notícia': 'newsCover',
             'Mutirão': 'mutiraoCover',
@@ -183,48 +186,103 @@ export async function updateAdminPublicationAction(_prevState, formData) {
             'Memória Caiçara': 'memoriasCover',
             'Mini-Museu': 'MiniMuseuImages',
         };
+        const galleryFolders = {
+            'Notícia': 'newsImage',
+            'Projeto': 'projectsImages',
+            'Memória Caiçara': 'memoriasImages',
+        };
 
+        let coverError = null;
         if (hasUploadedFile(coverFile)) {
-            if (!isImageFile(coverFile)) {
+            if (!coverFolders[category]) {
+                coverError = 'Esta categoria não possui imagem de capa.';
+            } else if (!isImageFile(coverFile)) {
+                coverError = 'A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).';
+            }
+        } else if (
+            coverFolders[category] &&
+            formData.has('existingCoverImage') &&
+            !String(formData.get('existingCoverImage') ?? '').trim()
+        ) {
+            coverError = category === 'Mini-Museu'
+                ? 'A imagem do item é obrigatória.'
+                : 'A imagem de capa é obrigatória.';
+        }
+
+        let galleryError = null;
+        if (galleryFiles.length > 0) {
+            if (!galleryFolders[category]) {
+                galleryError = 'Esta categoria não possui galeria de imagens.';
+            } else if (!galleryFiles.every(isImageFile)) {
+                galleryError = 'A galeria aceita somente arquivos de imagem.';
+            }
+        }
+
+        let fileError = null;
+        if (hasUploadedFile(documentFile)) {
+            if (category !== 'Documentos') {
+                fileError = 'O arquivo PDF só pode ser alterado na categoria Documentos.';
+            } else if (!isPdfFile(documentFile)) {
+                fileError = 'O novo arquivo precisa estar no formato PDF.';
+            }
+        }
+
+        const errors = mergeValidationErrors(validation, {
+            coverImage: coverError,
+            galleryImages: galleryError,
+            file: fileError,
+        });
+
+        if (errors) {
+            return {
+                error: 'Revise os campos indicados e tente novamente.',
+                errors,
+                values,
+            };
+        }
+
+        const media = {};
+        if (hasUploadedFile(coverFile)) {
+            try {
+                const coverPath = await saveFileLocally(coverFile, coverFolders[category]);
+                if (category === 'Mini-Museu') media.imageUrl = coverPath;
+                else media.coverImage = coverPath;
+            } catch (error) {
+                console.error('Erro ao salvar imagem de capa:', error);
                 return {
-                    error: 'A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).',
+                    error: 'Revise os campos indicados e tente novamente.',
+                    errors: { coverImage: ['Não foi possível salvar a imagem de capa.'] },
                     values,
                 };
             }
-
-            const coverPath = await saveFileLocally(coverFile, coverFolders[category]);
-            if (category === 'Mini-Museu') media.imageUrl = coverPath;
-            else media.coverImage = coverPath;
         }
 
-        const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
         if (galleryFiles.length > 0) {
-            if (!galleryFiles.every(isImageFile)) {
-                return { error: 'A galeria aceita somente arquivos de imagem.', values };
+            try {
+                media.galleryImages = await Promise.all(
+                    galleryFiles.map((file) => saveFileLocally(file, galleryFolders[category])),
+                );
+            } catch (error) {
+                console.error('Erro ao salvar galeria de imagens:', error);
+                return {
+                    error: 'Revise os campos indicados e tente novamente.',
+                    errors: { galleryImages: ['Não foi possível salvar as imagens da galeria.'] },
+                    values,
+                };
             }
-
-            const galleryFolders = {
-                'Notícia': 'newsImage',
-                'Projeto': 'projectsImages',
-                'Memória Caiçara': 'memoriasImages',
-            };
-            if (!galleryFolders[category]) {
-                return { error: 'Esta categoria não possui galeria de imagens.', values };
-            }
-            media.galleryImages = await Promise.all(
-                galleryFiles.map((file) => saveFileLocally(file, galleryFolders[category])),
-            );
         }
 
-        const documentFile = formData.get('file');
         if (hasUploadedFile(documentFile)) {
-            if (category !== 'Documentos') {
-                return { error: 'O arquivo PDF só pode ser alterado na categoria Documentos.', values };
+            try {
+                media.fileUrl = await saveFileLocally(documentFile, 'documents');
+            } catch (error) {
+                console.error('Erro ao salvar arquivo PDF:', error);
+                return {
+                    error: 'Revise os campos indicados e tente novamente.',
+                    errors: { file: ['Não foi possível salvar o arquivo PDF.'] },
+                    values,
+                };
             }
-            if (!isPdfFile(documentFile)) {
-                return { error: 'O novo arquivo precisa estar no formato PDF.', values };
-            }
-            media.fileUrl = await saveFileLocally(documentFile, 'documents');
         }
 
         const updated = await updateAdminPublication({ id, category, fields: validation.data, media });
@@ -236,7 +294,8 @@ export async function updateAdminPublicationAction(_prevState, formData) {
         const updatedTitle = validation.data.title ?? validation.data.name;
         return {
             success: true,
-            message: 'Publicação atualizada.',
+            message: 'Publicação atualizada com sucesso!',
+            timestamp: Date.now(),
             publication: {
                 id: `${category}-${updated.id}`,
                 title: updatedTitle,
@@ -269,6 +328,7 @@ export async function deleteAdminPublicationAction(category, id) {
         await deleteAdminPublication({ category, id });
         await logAdminAction(currentAdminId, `EXCLUIU ${category} ${id}`.slice(0, 191));
         revalidatePath('/admin/gerenciarPublicacoes');
+        revalidatePath('/admin/pendencias');
         if (category === 'Memória Caiçara') {
             revalidatePath('/memoriasCaicaras');
         }
@@ -406,9 +466,14 @@ export async function postNewsActions(_prevState, formData) {
 
     revalidatePath('/admin/noticias');
     revalidatePath('/noticias');
+    if (validation.data.requiresReview) {
+        revalidatePath('/admin/pendencias');
+    }
     return {
         success: true,
-        message: 'Notícia publicada com sucesso!',
+        message: validation.data.requiresReview
+            ? 'Notícia enviada para análise com sucesso!'
+            : 'Notícia publicada com sucesso!',
         timestamp: Date.now(),
     };
 }
@@ -567,9 +632,14 @@ export async function postProjectAction(_prevState, formData) {
 
     revalidatePath('/admin/projetos');
     revalidatePath('/projetos');
+    if (validation.data.requiresReview) {
+        revalidatePath('/admin/pendencias');
+    }
     return {
         success: true,
-        message: 'Projeto publicado com sucesso!',
+        message: validation.data.requiresReview
+            ? 'Projeto enviado para análise com sucesso!'
+            : 'Projeto publicado com sucesso!',
         timestamp: Date.now(),
     };
 }

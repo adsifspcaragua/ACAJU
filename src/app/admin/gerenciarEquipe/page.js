@@ -1,11 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
+import PasswordInput from "../../../components/PasswordInput";
 import PasswordRequirements from "../../../components/PasswordRequirements";
 import { isStrongPassword } from "@/schemas/authSchema";
 import '@/app/admin/page.admin.css';
 import { getTeamMembersAction, registerAction } from '@/actions/auth';
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 function formatLastAccess(value) {
   if (!value) return 'Nunca acessou';
@@ -18,10 +26,30 @@ function formatLastAccess(value) {
 
 export default function GestaoUsuarios() {
   const [state, formAction, isPending] = useActionState(registerAction, null);
+  const formRef = useRef(null);
   const [usuarios, setUsuarios] = useState([]);
   const [isLoadingMembers, setIsLoadingMembers] = useState(true);
   const [membersError, setMembersError] = useState('');
+  const [nameValue, setNameValue] = useState('');
+  const [emailValue, setEmailValue] = useState('');
   const [password, setPassword] = useState('');
+  const [passTouched, setPassTouched] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [passwordResetTrigger, setPasswordResetTrigger] = useState(0);
+
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Administrador cadastrado com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setNameValue('');
+      setEmailValue('');
+      setPassword('');
+      setPassTouched(false);
+      setSubmitAttempted(false);
+      setPasswordResetTrigger((prev) => prev + 1);
+    },
+  );
 
   useEffect(() => {
     let isActive = true;
@@ -58,6 +86,23 @@ export default function GestaoUsuarios() {
     });
   }, [state]);
 
+  const nameError = getFieldError(state?.errors, ["name", "nome"], ["name", "nome"]);
+  const emailError = getFieldError(state?.errors, ["email", "e-mail"], ["email", "e-mail"]);
+  const passError = !isStrongPassword(password)
+    ? (passTouched || submitAttempted || Boolean(state?.errors?.pass)
+        ? "Senha insuficiente. Preencha todos os requisitos acima."
+        : "")
+    : "";
+  const generalError = getGeneralFormError(state);
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    setSuccessMessage("");
+    setSubmitAttempted(true);
+    setPasswordResetTrigger((prev) => prev + 1);
+    startTransition(() => formAction(new FormData(event.currentTarget)));
+  };
+
   return (
     <div style={styles.container}>
       <SideBarAdmin />
@@ -73,18 +118,9 @@ export default function GestaoUsuarios() {
 
         <div style={styles.cardsWrapper}>
           
-          <form action={formAction} style={styles.card}>
+          <form ref={formRef} onSubmit={handleSubmit} style={styles.card} noValidate>
 
             <h2 style={styles.cardTitle}>Novo Usuário</h2>
-
-            {state?.message && (
-              <p
-                role={state.success ? 'status' : 'alert'}
-                style={state.success ? styles.successMessage : styles.errorMessage}
-              >
-                {state.message}
-              </p>
-            )}
 
             <div style={styles.row}>
               <div style={styles.inputGroupHalf}>
@@ -93,11 +129,13 @@ export default function GestaoUsuarios() {
                   id="admin-name"
                   type="text"
                   name="name"
+                  value={nameValue}
+                  onChange={(event) => setNameValue(event.target.value)}
                   placeholder="Ex: Ana Julia Santana"
-                  style={styles.input}
+                  style={{ ...styles.input, ...getFieldBorderStyle(nameError) }}
                   required
                 />
-                {state?.errors?.name && <span style={styles.fieldError}>{state.errors.name[0]}</span>}
+                {nameError && <span style={styles.errorText}>{nameError}</span>}
               </div>
 
               <div style={styles.inputGroupHalf}>
@@ -106,33 +144,41 @@ export default function GestaoUsuarios() {
                   id="admin-email"
                   type="email"
                   name="email"
+                  value={emailValue}
+                  onChange={(event) => setEmailValue(event.target.value)}
                   placeholder="Ex: anajulia@email.com"
-                  style={styles.input}
+                  style={{ ...styles.input, ...getFieldBorderStyle(emailError) }}
                   required
                 />
-                {state?.errors?.email && <span style={styles.fieldError}>{state.errors.email[0]}</span>}
+                {emailError && <span style={styles.errorText}>{emailError}</span>}
               </div>
             </div>
 
             <div style={styles.row}>
               <div style={styles.inputGroupHalf}>
                 <label htmlFor="admin-pass" style={styles.label}>SENHA PROVISÓRIA</label>
-                <input
+                <PasswordInput
                   id="admin-pass"
-                  type="password"
                   name="pass"
                   placeholder="Digite uma senha inicial..."
-                  style={styles.input}
+                  style={{ ...styles.input, ...getFieldBorderStyle(passError) }}
                   required
                   value={password}
+                  resetTrigger={passwordResetTrigger}
                   onChange={(event) => setPassword(event.target.value)}
+                  onBlur={() => {
+                    if (password.length > 0) setPassTouched(true);
+                  }}
                 />
                 <PasswordRequirements password={password} />
-                {state?.errors?.pass && <span style={styles.fieldError}>{state.errors.pass[0]}</span>}
+                {passError && <span style={styles.errorText}>{passError}</span>}
               </div>
             </div>
 
-            <button type="submit" disabled={isPending || !isStrongPassword(password)} style={styles.submitButton}>
+            {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+            {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
+
+            <button type="submit" disabled={isPending} style={styles.submitButton}>
               {isPending ? 'Cadastrando...' : 'Cadastrar'}
             </button>
 
@@ -270,6 +316,7 @@ const styles = {
     color: "#b91c1c",
     fontSize: "12px",
   },
+  ...adminFeedbackStyles,
   tableCardTitle: {
     margin: 0,
     color: "#0c3110",
