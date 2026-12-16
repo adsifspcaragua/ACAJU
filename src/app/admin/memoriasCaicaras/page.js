@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
-import GaleriaUpload from "@/components/GaleriaUpload"; 
+import GaleriaUpload from "@/components/GaleriaUpload";  
 import CapaUpload from "@/components/CapaUpload";
 import '@/app/admin/page.admin.css';
 import { postMemoriasCaicarasAction } from '@/actions/admActions';
@@ -184,7 +184,7 @@ export default function MemoriasCaicaras() {
             </div>
 
             <div style={styles.inputGroupHalf}>
-              <label htmlFor="memory-video" style={styles.label}>VÍDEO</label>
+              <label htmlFor="memory-video" style={styles.label}>VÍDEO (OPCIONAL)</label>
               <input 
                 type="text" 
                 id="memory-video"

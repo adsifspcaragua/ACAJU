@@ -57,7 +57,8 @@ const fieldsByCategory = {
       multiline: true,
       minLength: 20,
     },
-    { name: "videoUrl", label: "Link do vídeo", type: "url", required: false },
+    { name: "videoUrl", label: "Link do vídeo (opcional)", type: "url", required: false },
+    { name: "pdfUrl", label: "Link do PDF (opcional)", type: "url", required: false },
   ],
   "Memória Caiçara": [
     { name: "title", label: "Título ou homenageado", maxLength: 255 },
@@ -266,6 +267,10 @@ export default function EditPublicationModal({
 
         {(fieldsByCategory[publication.category] ?? []).map((field) => {
           const fieldError = getFieldError(currentFeedback?.errors, [field.name]);
+          const initialValue =
+            fieldValues[field.name] ??
+            (field.name === "pdfUrl" ? publication.pdfUrl ?? "" : "");
+
           return (
             <div key={field.name} style={styles.field}>
               <label htmlFor={`publication-${field.name}`} style={styles.label}>
@@ -275,7 +280,7 @@ export default function EditPublicationModal({
                 <select
                   id={`publication-${field.name}`}
                   name={field.name}
-                  value={fieldValues[field.name] ?? ""}
+                  value={initialValue}
                   onChange={(event) =>
                     setFieldValues((current) => ({
                       ...current,
@@ -295,7 +300,7 @@ export default function EditPublicationModal({
                 <textarea
                   id={`publication-${field.name}`}
                   name={field.name}
-                  value={fieldValues[field.name] ?? ""}
+                  value={initialValue}
                   onChange={(event) =>
                     setFieldValues((current) => ({
                       ...current,
@@ -312,7 +317,7 @@ export default function EditPublicationModal({
                   id={`publication-${field.name}`}
                   name={field.name}
                   type={field.type ?? "text"}
-                  value={fieldValues[field.name] ?? ""}
+                  value={initialValue}
                   onChange={(event) =>
                     setFieldValues((current) => ({
                       ...current,

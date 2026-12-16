@@ -174,7 +174,7 @@ export default function GerenciarProjetos() {
             </div>
 
             <div style={styles.inputGroupHalf}>
-              <label htmlFor="project-video" style={styles.label}>VÍDEO</label>
+              <label htmlFor="project-video" style={styles.label}>VÍDEO (OPCIONAL)</label>
               <input 
                 type="text" 
                 id="project-video"
