@@ -63,7 +63,7 @@ export const createMutiraoSchema = z.object({
         .min(3, { message: 'O nome deve ter no mínimo 3 caracteres.' }),
 
     type: z.enum(['limpeza', 'plantio', 'outro'], {
-        errorMap: () => ({ message: 'Selecione um tipo válido de mutirão.' }),
+        error: 'Selecione um tipo válido de mutirão.',
     }),
 
     date: mutiraoDateSchema,
@@ -78,7 +78,7 @@ export const createMutiraoSchema = z.object({
         .min(3, { message: 'Informe o local completo.' }),
 
     environment: z.enum(['praia', 'rio', 'mangue', 'restinga', 'urbano'], {
-        errorMap: () => ({ message: 'Selecione um ambiente válido.' }),
+        error: 'Selecione um ambiente válido.',
     }),
 
     description: z
@@ -142,9 +142,9 @@ export const createMiniMuseuSchema = z.object({
         .min(3, { message: 'O título deve ter no mínimo 3 caracteres.' }),
 
     description: z
-        .string({ required_error: 'A descrição do item é obrigatória.' })
+        .string({ required_error: 'A descrição é obrigatória.' })
         .trim()
-        .min(1, { message: 'A descrição do item é obrigatória.' }),
+        .min(1, { message: 'A descrição é obrigatória.' }),
 });
 
 
@@ -176,11 +176,11 @@ export const updatePublicationSchemas = {
     }),
     'Mutirão': z.object({
         name: publicationTitleSchema,
-        type: z.enum(['limpeza', 'plantio', 'outro']),
-        date: mutiraoDateSchema,
+        type: z.enum(['limpeza', 'plantio', 'outro'], { error: 'Selecione um tipo válido de mutirão.' }),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Informe uma data válida.' }),
         time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'Informe um horário válido.' }),
         location: z.string().trim().min(3, { message: 'Informe o local.' }),
-        environment: z.enum(['praia', 'rio', 'mangue', 'restinga', 'urbano']),
+        environment: z.enum(['praia', 'rio', 'mangue', 'restinga', 'urbano'], { error: 'Selecione um ambiente válido.' }),
         description: publicationDescriptionSchema,
     }),
     'Projeto': z.object({
@@ -200,7 +200,7 @@ export const updatePublicationSchemas = {
     }),
     'Mini-Museu': z.object({
         title: publicationTitleSchema,
-        description: z.string().trim().min(1, { message: 'A descrição do item é obrigatória.' }),
+        description: z.string({ required_error: 'A descrição é obrigatória.' }).trim().min(1, { message: 'A descrição é obrigatória.' }),
     }),
     'Documentos': z.object({
         name: publicationTitleSchema,

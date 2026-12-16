@@ -55,9 +55,20 @@ export const changePasswordSchema = z
     id: z.string().min(1, { message: 'ID inválido.' }),
     currentPass: z.string().trim().min(1, { message: 'Informe a senha atual.' }),
     newPass: strongPasswordSchema,
-    confirmPass: strongPasswordSchema,
+    confirmPass: z.string(),
   })
-  .refine((data) => data.newPass === data.confirmPass, {
-    message: 'As senhas não coincidem.',
-    path: ['confirmPass'],
+  .superRefine((data, ctx) => {
+    if (data.newPass !== data.confirmPass) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'As senhas não coincidem.',
+        path: ['confirmPass'],
+      });
+    } else if (!data.confirmPass) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Confirme a nova senha.',
+        path: ['confirmPass'],
+      });
+    }
   });

@@ -11,7 +11,7 @@ const ABAS_PADRAO = [
       "Somos a ASSOCIAÇÃO CAIÇARA JUQUERIQUERÊ (ACAJU), uma entidade civil sem fins lucrativos, fundada em 22 de maio de 2000, dedicada a fins de interesse da cultura caiçara e do Rio Juqueriquerê. Somos, também, sonhadores — sonhamos com uma sociedade mais justa e integrada com a natureza, espalhando os conhecimentos caiçara sobre seus territórios para protegê-los e cuidá-los.",
     imagem: "/images/aba-acaju.jpg", 
     linkTexto: "Saiba mais →",
-    linkHref: "/acaju", 
+    linkHref: "../sobreNos", 
   },
   {
     id: "mini-museu",
@@ -21,7 +21,7 @@ const ABAS_PADRAO = [
       "A Casa Caiçara Mini Museu é um dos projetos da ACAJU com objetivo de salvaguardar as narrativas históricas e antropológicas da comunidade do Porto Novo e do modo de vida caiçara do litoral norte paulista. Tal como o nome sugere, é um museu pequenino, ao mesmo tempo familiar e comunitário — nasceu dos sonhos, mutirões, causos e festas das famílias beiradeiras do Rio Juqueriquerê.",
     imagem: "/images/aba-mini-museu.jpg",
     linkTexto: "Saiba mais →",
-    linkHref: "/mini-museu",
+    linkHref: "../miniMuseu/casa-caicara",
   },
   {
     id: "mutiroes",
@@ -31,7 +31,7 @@ const ABAS_PADRAO = [
       "Mutirão é uma forma de organização utilizada pelas culturas tradicionais para efetuar diferentes atividades — a ideia é juntar muita gente para um trabalho e festa coletiva. A cultura caiçara sempre se utilizou do mutirão para fazer roça, construir casa, pescar, limpar as ruas e fazer festa. Uma andorinha só não faz verão.",
     imagem: "/images/aba-mutiroes.jpg",
     linkTexto: "Saiba mais →",
-    linkHref: "/mutiroes",
+    linkHref: "../mutirao/limpeza",
   },
 ];
 

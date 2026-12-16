@@ -5,7 +5,9 @@ import SideBarAdmin from "../../../components/SideBarAdmin";
 import CardPendencia from "../../../components/CardPendencia";
 import ModalAnalisePublicacao from "../../../components/ModalAnalisePublicacao";
 import EditPublicationModal from "@/components/EditPublicationModal";
+import DeletePublicationDialog from "@/components/DeletePublicationDialog";
 import { getAdminPendingPublicationsAction } from '@/actions/admActions';
+import { adminFeedbackStyles, useAutoDismissSuccess } from "@/lib/adminFormUtils";
 import '@/app/admin/page.admin.css';
 
 export default function Pendencias() {
@@ -14,7 +16,14 @@ export default function Pendencias() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [editingItem, setEditingItem] = useState(null);
+  const [deletingItem, setDeletingItem] = useState(null);
+  const [successState, setSuccessState] = useState(null);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    successState,
+    "Publicação atualizada com sucesso!",
+  );
 
   useEffect(() => {
     let isActive = true;
@@ -38,6 +47,8 @@ export default function Pendencias() {
   }, []);
 
   const handleAbrirAnalise = (item) => {
+    setSuccessMessage('');
+    setActionError('');
     setItemSelecionado(item);
     setIsModalOpen(true);
   };
@@ -47,11 +58,17 @@ export default function Pendencias() {
     setItemSelecionado(null);
   }, []);
 
-  const handleReviewed = useCallback((id) => {
+  const handleReviewed = useCallback((id, message) => {
     setPendencias((current) => current.filter((item) => item.id !== id));
+    setSuccessState({
+      success: true,
+      message: message || "Publicação publicada com sucesso!",
+      timestamp: Date.now(),
+    });
   }, []);
 
   const handleEdit = useCallback((item) => {
+    setActionError('');
     setIsModalOpen(false);
     setItemSelecionado(null);
     setEditingItem({
@@ -70,7 +87,19 @@ export default function Pendencias() {
     });
   }, []);
 
-  const handleUpdated = useCallback((updatedPublication) => {
+  const handleDelete = useCallback((item) => {
+    setActionError('');
+    setIsModalOpen(false);
+    setItemSelecionado(null);
+    setDeletingItem({
+      id: item.id,
+      recordId: item.recordId,
+      category: item.category,
+      title: item.titulo,
+    });
+  }, []);
+
+  const handleUpdated = useCallback((updatedPublication, message) => {
     setPendencias((current) => current.map((item) => (
       item.id === updatedPublication.id
         ? {
@@ -86,6 +115,11 @@ export default function Pendencias() {
         : item
     )));
     setEditingItem(null);
+    setSuccessState({
+      success: true,
+      message: message || "Publicação atualizada com sucesso!",
+      timestamp: Date.now(),
+    });
   }, []);
 
   return (
@@ -101,6 +135,20 @@ export default function Pendencias() {
         </div>
 
         {loadError && <p role="alert" style={styles.errorMessage}>{loadError}</p>}
+        {actionError && <p role="alert" style={styles.errorMessage}>{actionError}</p>}
+        {successMessage && (
+          <div
+            style={{
+              ...adminFeedbackStyles.successBanner,
+              width: "100%",
+              maxWidth: "950px",
+              marginBottom: "20px",
+              boxSizing: "border-box",
+            }}
+          >
+            {successMessage}
+          </div>
+        )}
 
         <div style={styles.listContainer}>
           {isLoading && <p style={styles.emptyMessage}>Carregando pendências...</p>}
@@ -122,12 +170,27 @@ export default function Pendencias() {
           onClose={handleFecharAnalise}
           onReviewed={handleReviewed}
           onEdit={handleEdit}
+          onDelete={handleDelete}
           item={itemSelecionado}
         />
         <EditPublicationModal
+          key={editingItem?.id ?? 'edit-pendencia-modal'}
           publication={editingItem}
           onClose={() => setEditingItem(null)}
           onUpdated={handleUpdated}
+        />
+        <DeletePublicationDialog
+          key={deletingItem?.id ?? 'delete-dialog'}
+          publication={deletingItem}
+          onClose={() => setDeletingItem(null)}
+          onError={(err) => {
+            setActionError(err);
+            setDeletingItem(null);
+          }}
+          onDeleted={(id) => {
+            setPendencias((current) => current.filter((item) => item.id !== id));
+            setDeletingItem(null);
+          }}
         />
       </main>
     </div>
