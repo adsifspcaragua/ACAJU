@@ -1,9 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { FiX } from "react-icons/fi";
 import { updateAdminPublicationAction } from "@/actions/admActions";
-import FormFeedback from "@/components/FormFeedback";
+import { mostrarToastSucesso } from "@/components/ToastSucesso";
+import FormFeedback, {
+  FormFieldError,
+  getFieldError,
+  getFieldStyle,
+  getFirstFieldError,
+} from "@/components/FormFeedback";
 import GaleriaUpload from "@/components/GaleriaUpload";
 
 const fieldsByCategory = {
@@ -24,7 +30,13 @@ const fieldsByCategory = {
         ["outro", "Outro"],
       ],
     },
-    { name: "date", label: "Data", type: "date" },
+    {
+      name: "date",
+      label: "Data",
+      type: "date",
+      min: "2020-01-01",
+      max: "2099-12-31",
+    },
     { name: "time", label: "Horário", type: "time" },
     { name: "location", label: "Local" },
     {
@@ -123,6 +135,7 @@ export default function EditPublicationModal({
           if (!desc) {
             return {
               error: "Preencha a descrição do item.",
+              errors: { description: ["Preencha a descrição do item."] },
               values,
             };
           }
@@ -165,6 +178,7 @@ export default function EditPublicationModal({
         }
 
         onUpdated(result.publication);
+        mostrarToastSucesso(result.message || "Publicação atualizada.");
         onClose();
         return result;
       } catch (error) {
@@ -177,6 +191,7 @@ export default function EditPublicationModal({
     },
     null,
   );
+  const errorAlertRef = useRef(null);
   const [selectedGalleryFiles, setSelectedGalleryFiles] = useState([]);
   const [existingGalleryImages, setExistingGalleryImages] = useState([]);
   const [selectedCoverFile, setSelectedCoverFile] = useState(null);
@@ -207,6 +222,33 @@ export default function EditPublicationModal({
     return () => URL.revokeObjectURL(objectUrl);
   }, [selectedCoverFile]);
 
+  const currentFeedback =
+    String(feedback?.values?.id ?? "") === String(publication?.recordId ?? "")
+      ? feedback
+      : null;
+  const categoryFields = fieldsByCategory[publication?.category] ?? [];
+  const firstErrorField = getFirstFieldError(
+    currentFeedback?.errors,
+    [
+      ...categoryFields.map((field) => field.name),
+      ...(coverCategories.includes(publication?.category) ? ["coverImage"] : []),
+      ...(galleryCategories.includes(publication?.category) ? ["galleryImages"] : []),
+      ...(publication?.category === "Documentos" ? ["file"] : []),
+    ],
+  );
+  const coverError = getFieldError(currentFeedback?.errors, "coverImage");
+  const galleryError = getFieldError(currentFeedback?.errors, "galleryImages");
+  const fileError = getFieldError(currentFeedback?.errors, "file");
+  const firstErrorRef = useRef(null);
+
+  useEffect(() => {
+    if (!currentFeedback?.error && !currentFeedback?.errors) return;
+    (firstErrorRef.current ?? errorAlertRef.current)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [currentFeedback?.error, currentFeedback?.errors]);
+
   if (!publication) return null;
 
   const handleCoverFileChange = (event) => {
@@ -232,32 +274,13 @@ export default function EditPublicationModal({
     );
   };
 
-  const handleSubmitCapture = (event) => {
-    const form = event.currentTarget;
-    if (publication.category === "Mini-Museu") {
-      const descEl = form.querySelector("#publication-description");
-      if (descEl && !String(descEl.value ?? "").trim()) {
-        event.preventDefault();
-        descEl.setCustomValidity("Preencha este campo.");
-        descEl.reportValidity();
-        descEl.setCustomValidity("");
-        return;
-      }
-    }
-  };
-
   const activeCoverPreview = coverPreviewUrl || existingCoverImage;
   const isNewCoverSelected = Boolean(coverPreviewUrl);
-  const currentFeedback =
-    String(feedback?.values?.id ?? "") === String(publication.recordId)
-      ? feedback
-      : null;
 
   return (
     <div style={styles.overlay}>
       <form
         action={formAction}
-        onSubmit={handleSubmitCapture}
         style={styles.modal}
       >
         <header style={styles.header}>
@@ -275,74 +298,87 @@ export default function EditPublicationModal({
           </button>
         </header>
 
-        <FormFeedback state={currentFeedback} />
         <input type="hidden" name="id" value={publication.recordId} />
         <input type="hidden" name="category" value={publication.category} />
 
-        {(fieldsByCategory[publication.category] ?? []).map((field) => (
-          <div key={field.name} style={styles.field}>
-            <label htmlFor={`publication-${field.name}`} style={styles.label}>
-              {field.label}
-            </label>
-            {field.type === "select" ? (
-              <select
-                id={`publication-${field.name}`}
-                name={field.name}
-                value={fieldValues[field.name] ?? ""}
-                onChange={(event) =>
-                  setFieldValues((current) => ({
-                    ...current,
-                    [field.name]: event.target.value,
-                  }))
-                }
-                required={field.required !== false}
-                style={styles.input}
-              >
-                {field.options.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            ) : field.multiline ? (
-              <textarea
-                id={`publication-${field.name}`}
-                name={field.name}
-                value={fieldValues[field.name] ?? ""}
-                onChange={(event) =>
-                  setFieldValues((current) => ({
-                    ...current,
-                    [field.name]: event.target.value,
-                  }))
-                }
-                required={field.required !== false}
-                minLength={field.minLength}
-                rows={field.name === "description" ? 4 : 6}
-                style={styles.textarea}
-              />
-            ) : (
-              <input
-                id={`publication-${field.name}`}
-                name={field.name}
-                type={field.type ?? "text"}
-                value={fieldValues[field.name] ?? ""}
-                onChange={(event) =>
-                  setFieldValues((current) => ({
-                    ...current,
-                    [field.name]: event.target.value,
-                  }))
-                }
-                required={field.required !== false}
-                minLength={field.minLength ?? (field.type ? undefined : 3)}
-                maxLength={field.maxLength}
-                style={styles.input}
-              />
-            )}
-          </div>
-        ))}
+        {categoryFields.map((field) => {
+          const fieldError = getFieldError(currentFeedback?.errors, field.name);
+
+          return (
+            <div
+              key={field.name}
+              ref={firstErrorField === field.name ? firstErrorRef : null}
+              style={styles.field}
+            >
+              <label htmlFor={`publication-${field.name}`} style={styles.label}>
+                {field.label}
+              </label>
+              {field.type === "select" ? (
+                <select
+                  id={`publication-${field.name}`}
+                  name={field.name}
+                  value={fieldValues[field.name] ?? ""}
+                  onChange={(event) =>
+                    setFieldValues((current) => ({
+                      ...current,
+                      [field.name]: event.target.value,
+                    }))
+                  }
+                  required={field.required !== false}
+                  style={getFieldStyle(styles.input, fieldError)}
+                >
+                  {field.options.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              ) : field.multiline ? (
+                <textarea
+                  id={`publication-${field.name}`}
+                  name={field.name}
+                  value={fieldValues[field.name] ?? ""}
+                  onChange={(event) =>
+                    setFieldValues((current) => ({
+                      ...current,
+                      [field.name]: event.target.value,
+                    }))
+                  }
+                  required={field.required !== false}
+                  minLength={field.minLength}
+                  rows={field.name === "description" ? 4 : 6}
+                  style={getFieldStyle(styles.textarea, fieldError)}
+                />
+              ) : (
+                <input
+                  id={`publication-${field.name}`}
+                  name={field.name}
+                  type={field.type ?? "text"}
+                  value={fieldValues[field.name] ?? ""}
+                  onChange={(event) =>
+                    setFieldValues((current) => ({
+                      ...current,
+                      [field.name]: event.target.value,
+                    }))
+                  }
+                  required={field.required !== false}
+                  minLength={field.minLength ?? (field.type ? undefined : 3)}
+                  maxLength={field.maxLength}
+                  min={field.min}
+                  max={field.max}
+                  style={getFieldStyle(styles.input, fieldError)}
+                />
+              )}
+              <FormFieldError error={fieldError} />
+            </div>
+          );
+        })}
 
         {coverCategories.includes(publication.category) && (
-          <div style={styles.field}>
+          <div
+            ref={firstErrorField === "coverImage" ? firstErrorRef : null}
+            style={styles.field}
+          >
             <label htmlFor="publication-cover" style={styles.label}>
               {publication.category === "Mini-Museu"
                 ? "Imagem do item"
@@ -383,13 +419,17 @@ export default function EditPublicationModal({
               type="file"
               accept="image/*"
               onChange={handleCoverFileChange}
-              style={styles.fileInput}
+              style={getFieldStyle(styles.fileInput, coverError)}
             />
+            <FormFieldError error={coverError} />
           </div>
         )}
 
         {galleryCategories.includes(publication.category) && (
-          <div style={styles.field}>
+          <div
+            ref={firstErrorField === "galleryImages" ? firstErrorRef : null}
+            style={styles.field}
+          >
             <label style={styles.label}>Galeria de imagens</label>
 
             {existingGalleryImages.length > 0 && (
@@ -421,12 +461,16 @@ export default function EditPublicationModal({
               label=""
               titulo="CLIQUE PARA SELECIONAR FOTOS"
               onChange={(files) => setSelectedGalleryFiles(files)}
+              error={galleryError}
             />
           </div>
         )}
 
         {publication.category === "Documentos" && (
-          <div style={styles.field}>
+          <div
+            ref={firstErrorField === "file" ? firstErrorRef : null}
+            style={styles.field}
+          >
             <label htmlFor="publication-document" style={styles.label}>
               Arquivo PDF
             </label>
@@ -448,11 +492,15 @@ export default function EditPublicationModal({
               onChange={(event) =>
                 setSelectedDocumentFile(event.target.files?.[0] ?? null)
               }
-              style={styles.fileInput}
+              style={getFieldStyle(styles.fileInput, fileError)}
             />
+            <FormFieldError error={fileError} />
           </div>
         )}
 
+        <div ref={errorAlertRef}>
+          <FormFeedback state={currentFeedback} />
+        </div>
         <footer style={styles.footer}>
           <button
             type="button"
@@ -506,7 +554,7 @@ const styles = {
     alignItems: "flex-start",
     gap: "16px",
   },
-  title: { margin: 0, color: "#111827", fontSize: "20px" },
+  title: { margin: 0, color: "#6b0000", fontSize: "20px" },
   category: { margin: "6px 0 0", color: "#64748b", fontSize: "13px" },
   closeButton: {
     width: "36px",
@@ -554,7 +602,7 @@ const styles = {
   },
   currentFile: {
     width: "fit-content",
-    color: "#075e4d",
+    color: "#6b0000",
     fontSize: "13px",
     textDecoration: "underline",
   },
@@ -576,7 +624,7 @@ const styles = {
     height: "20px",
     borderRadius: "50%",
     border: "none",
-    backgroundColor: "#ef4444",
+    backgroundColor: "#991b1b",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -607,7 +655,7 @@ const styles = {
     padding: "0 16px",
     border: "none",
     borderRadius: "6px",
-    backgroundColor: "#085747",
+    backgroundColor: "#5a0000",
     color: "#ffffff",
     cursor: "pointer",
   },

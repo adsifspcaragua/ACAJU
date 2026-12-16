@@ -5,14 +5,62 @@ import SideBarAdmin from './SideBarAdmin';
 import '@/app/admin/page.admin.css';
 
 import { useActionState } from 'react';
-import { updateProfileAction, changePasswordAction } from '@/actions/auth';
+import { updateProfileAction, changePasswordAction, deleteOwnAdminAccountAction } from '@/actions/auth';
 import PasswordRequirements from '@/components/PasswordRequirements';
 import { isStrongPassword } from '@/schemas/authSchema';
+import ConfirmacaoExclusao from '@/components/ConfirmacaoExclusao';
+import { mostrarToastSucesso } from '@/components/ToastSucesso';
 
 export default function GerenciarUsuario({ admin }) {
   const [state, formAction, isPending] = useActionState(updateProfileAction, null);
   const [passState, passAction, isPendingPass] = useActionState(changePasswordAction, null);
+  const [deleteState, deleteAction, isDeleting] = useActionState(deleteOwnAdminAccountAction, null);
   const [newPassword, setNewPassword] = React.useState('');
+  const profileErrorRef = React.useRef(null);
+  const passwordErrorRef = React.useRef(null);
+  const deleteErrorRef = React.useRef(null);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = React.useState(false);
+  const profileMessage = state?.success ? '' : state?.error || state?.generalError || state?.message;
+  const passwordMessage = passState?.success ? '' : passState?.error || passState?.generalError || passState?.message;
+
+  React.useEffect(() => {
+    if (!profileMessage || state?.success) return;
+    profileErrorRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }, [profileMessage, state?.success]);
+
+  React.useEffect(() => {
+    if (!passwordMessage || passState?.success) return;
+    passwordErrorRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }, [passwordMessage, passState?.success]);
+
+  React.useEffect(() => {
+    if (!deleteState?.error) return;
+    deleteErrorRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }, [deleteState?.error]);
+
+  const confirmDeleteAccount = () => {
+    if (!isDeleteConfirmOpen || isDeleting) return;
+    React.startTransition(() => deleteAction(new FormData()));
+  };
+
+  React.useEffect(() => {
+    if (!state?.success) return;
+    mostrarToastSucesso(state.message || "Dados atualizados com sucesso!");
+  }, [state]);
+
+  React.useEffect(() => {
+    if (!passState?.success) return;
+    mostrarToastSucesso(passState.message || "Senha alterada com sucesso!");
+  }, [passState]);
 
   const dataCadastroFormatada = admin?.createdAt
     ? new Date(admin.createdAt).toLocaleDateString('pt-BR')
@@ -35,12 +83,6 @@ export default function GerenciarUsuario({ admin }) {
 
           <form action={formAction} style={styles.card}>
             <h2 style={styles.cardTitle}>Informações do Usuário</h2>
-
-            {state?.message && (
-              <p className={`text-sm text-center ${state.success ? 'text-green-600' : 'text-red-500'}`}>
-                {state.message}
-              </p>
-            )}
 
             <div style={styles.row}>
               <div style={styles.inputGroupHalf}>
@@ -85,6 +127,16 @@ export default function GerenciarUsuario({ admin }) {
               </div>
             </div>
             
+            {profileMessage && (
+              <p
+                ref={profileErrorRef}
+                role={state.success ? 'status' : 'alert'}
+                className="text-sm text-center"
+                style={{ color: '#991b1b' }}
+              >
+                {profileMessage}
+              </p>
+            )}
             <button type="submit" disabled={isPending} className="admin-submit-btn">
               {isPending ? 'Salvando...' : 'Salvar Alterações'}
             </button>
@@ -92,12 +144,6 @@ export default function GerenciarUsuario({ admin }) {
 
           <form style={styles.card} action={passAction}>
             <h2 style={styles.cardTitle}>Alterar senha</h2>
-
-            {passState?.message && (
-              <p style={{ color: passState.success ? 'green' : 'red', fontWeight: 'bold' }}>
-                {passState.message}
-              </p>
-            )}
 
             <div style={styles.row3Cols}>
               <div style={styles.inputGroupThird}>
@@ -155,6 +201,15 @@ export default function GerenciarUsuario({ admin }) {
               </div>
             </div>
 
+            {passwordMessage && (
+              <p
+                ref={passwordErrorRef}
+                role={passState.success ? 'status' : 'alert'}
+                style={{ color: '#991b1b', fontWeight: 'bold' }}
+              >
+                {passwordMessage}
+              </p>
+            )}
             <button type="submit" disabled={isPendingPass || !isStrongPassword(newPassword)} className="admin-submit-btn">
               {isPendingPass ? 'Alterando...' : 'Alterar Senha'}
             </button>
@@ -162,14 +217,31 @@ export default function GerenciarUsuario({ admin }) {
 
           <div style={styles.card}>
             <p style={styles.deleteNoticeText}>
-              Ao excluir sua conta, você perderá permanentemente o acesso ao painel administrativo da ACAJU. Esta ação não poderá ser desfita.
+              A exclusão mantém suas publicações, mas as desvincula da sua conta. A operação é bloqueada se você for o único administrador cadastrado.
             </p>
 
-            <button type="button" className="admin-danger-btn">Excluir Conta</button>
+            <button
+              type="button"
+              className="admin-danger-btn"
+              disabled={isDeleting}
+              onClick={() => setIsDeleteConfirmOpen(true)}
+            >
+              Excluir Conta
+            </button>
           </div>
 
         </div>
       </main>
+      <ConfirmacaoExclusao
+        isOpen={isDeleteConfirmOpen}
+        title="Excluir sua conta?"
+        message="Esta ação encerra sua sessão e remove sua conta. As publicações serão mantidas, mas deixarão de estar associadas a você. Não é possível excluir a conta se você for o último administrador."
+        error={deleteState?.error}
+        errorRef={deleteErrorRef}
+        isPending={isDeleting}
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={confirmDeleteAccount}
+      />
     </div>
   );
 }
@@ -245,7 +317,7 @@ const styles = {
   cardTitle: {
     margin: 0,
     alignSelf: "center",
-    color: "#024039",
+    color: "#6b0000",
     fontSize: "18px",
     fontWeight: "bold",
   },
@@ -278,7 +350,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#0c3110",
+    color: "#6b0000",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",

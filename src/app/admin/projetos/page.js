@@ -1,22 +1,58 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import GaleriaUpload from "@/components/GaleriaUpload"; 
 import CapaUpload from "@/components/CapaUpload";
-import FormFeedback from "@/components/FormFeedback";
+import FormFeedback, {
+  FormFieldError,
+  getFieldError,
+  getFieldStyle,
+  getFirstFieldError,
+} from "@/components/FormFeedback";
 import '@/app/admin/page.admin.css';
 import { postProjectAction } from '@/actions/admActions';
+import { mostrarToastSucesso } from '@/components/ToastSucesso';
 
 export default function GerenciarProjetos() {
   const [state, formAction, isPending] = useActionState(postProjectAction, null);
   const [solicitarAnalise, setSolicitarAnalise] = useState(false);
   const [galeriaFotos, setGaleriaFotos] = useState([]);
   const [isMounted, setIsMounted] = useState(false);
+  const [uploadKey, setUploadKey] = useState(0);
+  const formRef = useRef(null);
+  const errorAlertRef = useRef(null);
+  const firstErrorRef = useRef(null);
+  const fieldOrder = ["title", "coordinator", "objective", "content", "coverImage", "videoUrl", "galleryImages"];
+  const firstErrorField = getFirstFieldError(state?.errors, fieldOrder);
+  const titleError = getFieldError(state?.errors, "title");
+  const coordinatorError = getFieldError(state?.errors, "coordinator");
+  const objectiveError = getFieldError(state?.errors, "objective");
+  const contentError = getFieldError(state?.errors, "content");
+  const coverImageError = getFieldError(state?.errors, "coverImage");
+  const videoUrlError = getFieldError(state?.errors, "videoUrl");
+  const galleryImagesError = getFieldError(state?.errors, "galleryImages");
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!state?.success) return;
+    formRef.current?.reset();
+    setSolicitarAnalise(false);
+    setGaleriaFotos([]);
+    setUploadKey((current) => current + 1);
+    mostrarToastSucesso(state.message || "Projeto publicado com sucesso!");
+  }, [state]);
+
+  useEffect(() => {
+    if (!state?.error && !state?.message && !state?.errors) return;
+    (firstErrorRef.current ?? errorAlertRef.current)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [state?.error, state?.errors, state?.message]);
 
   const handleSubmitWithFiles = (event) => {
     event.preventDefault();
@@ -39,58 +75,85 @@ export default function GerenciarProjetos() {
           </div>
         </div>
 
-        <form style={styles.card} onSubmit={handleSubmitWithFiles}>
-          <FormFeedback state={state} />
-
-          <div style={styles.inputGroupFull}>
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmitWithFiles}>
+          <div
+            ref={firstErrorField === "title" ? firstErrorRef : null}
+            style={styles.inputGroupFull}
+          >
             <label htmlFor="project-title" style={styles.label}>TÍTULO DO PROJETO</label>
             <input 
               type="text" 
               id="project-title"
               name="title"
               placeholder="Ex: Preservação do Rio Juqueriquerê" 
-              style={styles.input}
+              style={getFieldStyle(styles.input, titleError)}
               required
             />
+            <FormFieldError error={titleError} />
           </div>
 
-          <div style={styles.inputGroupFull}>
+          <div
+            ref={firstErrorField === "coordinator" ? firstErrorRef : null}
+            style={styles.inputGroupFull}
+          >
             <label htmlFor="project-coordinator" style={styles.label}>COORDENADOR</label>
             <input 
               type="text" 
               id="project-coordinator"
               name="coordinator"
               placeholder="Nome do coordenador" 
-              style={styles.input}
+              style={getFieldStyle(styles.input, coordinatorError)}
               required
             />
+            <FormFieldError error={coordinatorError} />
           </div>
 
-          <div style={styles.inputGroupFull}>
+          <div
+            ref={firstErrorField === "objective" ? firstErrorRef : null}
+            style={styles.inputGroupFull}
+          >
             <label htmlFor="project-objective" style={styles.label}>OBJETIVO</label>
             <textarea 
               id="project-objective"
               name="objective"
               placeholder="Descreva de forma breve o objetivo..." 
-              style={{...styles.textarea, height: "80px"}} 
+              style={getFieldStyle({...styles.textarea, height: "80px"}, objectiveError)}
               required
             />
+            <FormFieldError error={objectiveError} />
           </div>
 
-          <div style={styles.inputGroupFull}>
+          <div
+            ref={firstErrorField === "content" ? firstErrorRef : null}
+            style={styles.inputGroupFull}
+          >
             <label htmlFor="project-content" style={styles.label}>CORPO DO PROJETO (TEXTO DETALHADO)</label>
-            <textarea id="project-content" name="content" style={styles.textarea} required />
+            <textarea
+              id="project-content"
+              name="content"
+              style={getFieldStyle(styles.textarea, contentError)}
+              required
+            />
+            <FormFieldError error={contentError} />
           </div>
 
           <div style={styles.row}>
 
-            <div style={styles.inputGroupHalf}>
+            <div
+              ref={firstErrorField === "coverImage" ? firstErrorRef : null}
+              style={styles.inputGroupHalf}
+            >
               {isMounted ? (
-                <CapaUpload 
+                <CapaUpload
+                  key={`project-cover-${uploadKey}`}
                   label="IMAGEM DE CAPA" 
+                  error={coverImageError}
                 />
               ) : (
-                <div style={styles.inputGroupHalf}>
+                <div
+                  ref={firstErrorField === "videoUrl" ? firstErrorRef : null}
+                  style={styles.inputGroupHalf}
+                >
                   <span style={styles.label}>IMAGEM DE CAPA</span>
                   <div style={styles.loadingContainer}>
                     <span style={styles.loadingText}>Carregando...</span>
@@ -106,16 +169,24 @@ export default function GerenciarProjetos() {
                 id="project-video"
                 name="videoUrl"
                 placeholder="insira aqui seu link do youtube" 
-                style={styles.input}
+                style={getFieldStyle(styles.input, videoUrlError)}
               />
+              <FormFieldError error={videoUrlError} />
             </div>
           </div>
 
-          <GaleriaUpload 
-            label="FOTOS DO PROJETO"
-            titulo="CLIQUE PARA SELECIONAR FOTOS DO PROJETO"
-            onChange={setGaleriaFotos}
-          />
+          <div
+            ref={firstErrorField === "galleryImages" ? firstErrorRef : null}
+            style={styles.inputGroupFull}
+          >
+            <GaleriaUpload
+              key={`project-gallery-${uploadKey}`}
+              label="FOTOS DO PROJETO"
+              titulo="CLIQUE PARA SELECIONAR FOTOS DO PROJETO"
+              onChange={setGaleriaFotos}
+              error={galleryImagesError}
+            />
+          </div>
 
           <div style={styles.switchContainer}>
             <button
@@ -126,7 +197,7 @@ export default function GerenciarProjetos() {
               onClick={() => setSolicitarAnalise(!solicitarAnalise)}
               style={{
                 ...styles.switchTrack,
-                backgroundColor: solicitarAnalise ? "#085747" : "#e5e7eb"
+                backgroundColor: solicitarAnalise ? "#5a0000" : "#e5e7eb"
               }}
             >
               <div style={{
@@ -142,6 +213,11 @@ export default function GerenciarProjetos() {
             value={solicitarAnalise ? "on" : "off"}
           />
 
+          {state && (
+            <div ref={errorAlertRef}>
+              <FormFeedback state={state} />
+            </div>
+          )}
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
           </button>
@@ -234,7 +310,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#0c3110",
+    color: "#6b0000",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -312,7 +388,7 @@ const styles = {
     alignSelf: "center",
   },
   submitButton: {
-    backgroundColor: "#085747",
+    backgroundColor: "#5a0000",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",

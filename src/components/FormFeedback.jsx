@@ -17,10 +17,42 @@ const fieldLabels = {
   environment: "Ambiente",
   description: "Descrição",
   coverImage: "Imagem de capa",
+  galleryImages: "Galeria de imagens",
   file: "Arquivo PDF",
 };
 
+export function getFieldError(errors, field) {
+  const value = errors?.[field];
+  if (Array.isArray(value)) {
+    return value.find((message) => typeof message === "string" && message.trim()) ?? "";
+  }
+  return typeof value === "string" ? value : "";
+}
+
+export function getFirstFieldError(errors, fields) {
+  return fields.find((field) => getFieldError(errors, field)) ?? null;
+}
+
+export function getFieldStyle(baseStyle, error) {
+  return error ? { ...baseStyle, border: "1px solid #991b1b" } : baseStyle;
+}
+
+export function FormFieldError({ error }) {
+  if (!error) return null;
+
+  return (
+    <span
+      role="alert"
+      style={{ color: "#991b1b", fontSize: "13px", fontWeight: "500" }}
+    >
+      {error}
+    </span>
+  );
+}
+
 export default function FormFeedback({ state }) {
+  if (!state || state.success) return null;
+
   const fieldErrors = Object.entries(state?.errors ?? {}).flatMap(([field, messages]) =>
     (Array.isArray(messages) ? messages : [messages]).filter(Boolean).map((message, index) => ({
       field,
@@ -28,7 +60,7 @@ export default function FormFeedback({ state }) {
       index,
     })),
   );
-  const summary = state?.error || state?.message;
+  const summary = state.error || (fieldErrors.length > 0 ? state.message : "");
 
   if (!summary && fieldErrors.length === 0) return null;
 
@@ -39,9 +71,9 @@ export default function FormFeedback({ state }) {
       style={{
         width: "100%",
         padding: "12px 16px",
-        borderLeft: "4px solid #b91c1c",
-        backgroundColor: "#fef2f2",
-        color: "#7f1d1d",
+        borderLeft: "4px solid #991b1b",
+        backgroundColor: "#fdf2f2",
+        color: "#991b1b",
         boxSizing: "border-box",
       }}
     >

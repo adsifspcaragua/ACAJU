@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { FiAlertTriangle, FiX } from "react-icons/fi";
 import { deleteAdminPublicationAction } from '@/actions/admActions';
+import { mostrarToastSucesso } from '@/components/ToastSucesso';
 
 export default function DeletePublicationDialog({ publication, onClose, onDeleted, onError }) {
   const [confirmation, setConfirmation] = useState('');
@@ -22,6 +23,7 @@ export default function DeletePublicationDialog({ publication, onClose, onDelete
         return;
       }
 
+      mostrarToastSucesso('Publicação excluída com sucesso.');
       onDeleted(publication.id);
       onClose();
     });
@@ -57,7 +59,7 @@ export default function DeletePublicationDialog({ publication, onClose, onDelete
             Cancelar
           </button>
           <button type="button" onClick={handleDelete} disabled={!canDelete || isPending} style={styles.deleteButton}>
-            {isPending ? 'Excluindo...' : 'Excluir permanentemente'}
+            {isPending ? 'Excluindo...' : 'Confirmar Exclusão'}
           </button>
         </footer>
       </section>
@@ -94,8 +96,8 @@ const styles = {
     display: "grid",
     placeItems: "center",
     borderRadius: "50%",
-    backgroundColor: "#fef2f2",
-    color: "#b91c1c",
+    backgroundColor: "#fdf2f2",
+    color: "#991b1b",
   },
   closeButton: {
     width: "34px",
@@ -108,7 +110,7 @@ const styles = {
     color: "#64748b",
     cursor: "pointer",
   },
-  title: { margin: 0, color: "#111827", fontSize: "21px" },
+  title: { margin: 0, color: "#6b0000", fontSize: "21px" },
   description: { margin: 0, color: "#475569", fontSize: "14px", lineHeight: 1.5 },
   publicationTitle: {
     margin: 0,
@@ -146,7 +148,7 @@ const styles = {
     padding: "0 16px",
     border: "none",
     borderRadius: "6px",
-    backgroundColor: "#b91c1c",
+    backgroundColor: "#6b0000",
     color: "#ffffff",
     cursor: "pointer",
   },

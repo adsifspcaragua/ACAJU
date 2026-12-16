@@ -1,28 +1,47 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import '@/app/admin/page.admin.css';
 import CapaUpload from "@/components/CapaUpload";
-import FormFeedback from "@/components/FormFeedback";
+import FormFeedback, {
+  FormFieldError,
+  getFieldError,
+  getFieldStyle,
+  getFirstFieldError,
+} from "@/components/FormFeedback";
 import { postMiniMuseuItemAction } from '@/actions/admActions';
+import { mostrarToastSucesso } from '@/components/ToastSucesso';
 
 export default function MiniMuseu() {
   const [state, formAction, isPending] = useActionState(postMiniMuseuItemAction, null);
+  const formRef = useRef(null);
+  const [uploadKey, setUploadKey] = useState(0);
+  const errorAlertRef = useRef(null);
+  const firstErrorRef = useRef(null);
+  const firstErrorField = getFirstFieldError(state?.errors, ["title", "coverImage", "description"]);
+  const titleError = getFieldError(state?.errors, "title");
+  const coverImageError = getFieldError(state?.errors, "coverImage");
+  const descriptionError = getFieldError(state?.errors, "description");
+
+  useEffect(() => {
+    if (!state?.success) return;
+    formRef.current?.reset();
+    setUploadKey((current) => current + 1);
+    mostrarToastSucesso(state.message || "Item do Mini-Museu publicado com sucesso!");
+  }, [state]);
+
+  useEffect(() => {
+    if (!state?.error && !state?.message && !state?.errors) return;
+    (firstErrorRef.current ?? errorAlertRef.current)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [state?.error, state?.errors, state?.message]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const description = String(formData.get("description") ?? "").trim();
-
-    if (!description) {
-      const textarea = event.currentTarget.querySelector("#museum-description");
-      textarea?.setCustomValidity("Preencha este campo.");
-      textarea?.reportValidity();
-      textarea?.setCustomValidity("");
-      return;
-    }
-
     startTransition(() => formAction(formData));
   };
 
@@ -39,26 +58,47 @@ export default function MiniMuseu() {
           </div>
         </div>
 
-        <form style={styles.card} onSubmit={handleSubmit}>
-          <FormFeedback state={state} />
-
-          <div style={styles.inputGroupFull}>
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmit}>
+          <div
+            ref={firstErrorField === "title" ? firstErrorRef : null}
+            style={styles.inputGroupFull}
+          >
             <label htmlFor="museum-title" style={styles.label}>TÍTULO DO ITEM</label>
-            <input id="museum-title" name="title" style={styles.input} required />
+            <input
+              id="museum-title"
+              name="title"
+              style={getFieldStyle(styles.input, titleError)}
+              required
+            />
+            <FormFieldError error={titleError} />
           </div>
 
-          <CapaUpload label="IMAGEM DO ITEM" />
+          <div
+            ref={firstErrorField === "coverImage" ? firstErrorRef : null}
+            style={styles.inputGroupFull}
+          >
+            <CapaUpload key={`museum-cover-${uploadKey}`} label="IMAGEM DO ITEM" error={coverImageError} />
+          </div>
 
-          <div style={styles.inputGroupFull}>
+          <div
+            ref={firstErrorField === "description" ? firstErrorRef : null}
+            style={styles.inputGroupFull}
+          >
             <label htmlFor="museum-description" style={styles.label}>DESCRIÇÃO</label>
             <textarea
               id="museum-description"
               name="description"
-              style={styles.textarea}
+              style={getFieldStyle(styles.textarea, descriptionError)}
               required
             />
+            <FormFieldError error={descriptionError} />
           </div>
 
+          {state && (
+            <div ref={errorAlertRef}>
+              <FormFeedback state={state} />
+            </div>
+          )}
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
           </button>
@@ -138,7 +178,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#0c3110",
+    color: "#6b0000",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -168,7 +208,7 @@ const styles = {
     fontFamily: "inherit",
   },
   submitButton: {
-    backgroundColor: "#085747",
+    backgroundColor: "#5a0000",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",

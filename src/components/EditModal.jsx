@@ -75,7 +75,7 @@ function GaleriaConteudo({ titulo, label }) {
                 className="btn-adicionar-mais"
                 style={styles.btnAddMore}
               >
-                <FiPlus size={18} color="#085747" />
+                <FiPlus size={18} color="#5a0000" />
                 <span>Adicionar mais fotos</span>
               </UploadButton>
 
@@ -84,7 +84,7 @@ function GaleriaConteudo({ titulo, label }) {
                 onClick={limparTudo}
                 style={styles.btnClearAll}
               >
-                <FiTrash2 size={16} color="#dc2626" />
+                <FiTrash2 size={16} color="#991b1b" />
                 <span>Apagar todas</span>
               </button>
             </div>

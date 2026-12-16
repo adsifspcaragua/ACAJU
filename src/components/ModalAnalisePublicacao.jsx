@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { reviewAdminPublicationAction } from '@/actions/admActions';
 import FormFeedback from '@/components/FormFeedback';
 
 export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, onEdit, item }) {
   const [mostrarRejeicao, setMostrarRejeicao] = useState(false);
   const [reviewState, reviewAction, isPending] = useActionState(reviewAdminPublicationAction, null);
+  const errorAlertRef = useRef(null);
 
   useEffect(() => {
     if (!reviewState?.success || !item) return;
@@ -14,6 +15,14 @@ export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, on
     setMostrarRejeicao(false);
     onClose();
   }, [reviewState, item, onReviewed, onClose]);
+
+  useEffect(() => {
+    if (!reviewState?.error) return;
+    errorAlertRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [reviewState?.error]);
 
   if (!isOpen || !item) return null;
 
@@ -117,8 +126,6 @@ export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, on
 
         <hr style={styles.divider} />
 
-        <FormFeedback state={reviewState} />
-
         <form action={reviewAction} style={styles.reviewForm}>
           <input type="hidden" name="id" value={item.recordId} />
           <input type="hidden" name="category" value={item.category} />
@@ -135,6 +142,9 @@ export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, on
               />
             </div>
           )}
+          <div ref={errorAlertRef}>
+            <FormFeedback state={reviewState} />
+          </div>
           <div style={styles.buttonGroup}>
             <button
               type="button"
@@ -199,8 +209,8 @@ const styles = {
     alignItems: "center",
   },
   typeBadge: {
-    backgroundColor: "#fef08a",
-    color: "#854d0e",
+    backgroundColor: "#fdf2f2",
+    color: "#991b1b",
     padding: "4px 10px",
     borderRadius: "4px",
     fontSize: "12px",
@@ -222,7 +232,7 @@ const styles = {
   },
   mainTitle: {
     fontSize: "24px",
-    color: "#111827",
+    color: "#6b0000",
     margin: 0,
     fontWeight: "bold",
   },
@@ -295,13 +305,13 @@ const styles = {
   videoLink: {
     display: "block",
     padding: "12px",
-    backgroundColor: "#eff6ff",
-    color: "#2563eb",
+    backgroundColor: "#fdf2f2",
+    color: "#991b1b",
     borderRadius: "6px",
     fontSize: "13px",
     wordBreak: "break-all",
     textDecoration: "none",
-    border: "1px solid #bfdbfe",
+    border: "1px solid #fca5a5",
     width: "100%",
     boxSizing: "border-box",
   },
@@ -355,7 +365,7 @@ const styles = {
     gap: "14px",
   },
   btnAprovar: {
-    backgroundColor: "#058339",
+    backgroundColor: "#5a0000",
     color: "white",
     padding: "12px 36px",
     borderRadius: "6px",
@@ -365,7 +375,7 @@ const styles = {
     fontSize: "14px",
   },
   btnEditar: {
-    backgroundColor: "#1d4ed8",
+    backgroundColor: "#7a0000",
     color: "white",
     padding: "12px 24px",
     borderRadius: "6px",
@@ -375,7 +385,7 @@ const styles = {
     fontSize: "14px",
   },
   btnRejeitar: {
-    backgroundColor: "#eb3636",
+    backgroundColor: "#991b1b",
     color: "white",
     padding: "12px 36px",
     borderRadius: "6px",
