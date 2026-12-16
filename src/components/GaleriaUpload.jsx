@@ -7,7 +7,6 @@ export default function GaleriaUpload({
   label = "IMAGENS ADICIONAIS (GALERIA DA NOTÍCIA)",
   titulo = "CLIQUE PARA SELECIONAR FOTOS ADICIONAIS",
   onChange,
-  error = "",
 }) {
   const [arquivos, setArquivos] = useState([]); // [{ id, file, name, previewUrl }]
   const [isMounted, setIsMounted] = useState(false);
@@ -66,7 +65,7 @@ export default function GaleriaUpload({
     return (
       <div style={styles.inputGroupFull}>
         {label && <label style={styles.label}>{label}</label>}
-        <div style={{ ...styles.selectBox, border: error ? "2px dashed #991b1b" : styles.selectBox.border }}>
+        <div style={styles.selectBox}>
           <p style={styles.selectBoxTitle}>Carregando módulo de fotos...</p>
         </div>
       </div>
@@ -126,7 +125,7 @@ export default function GaleriaUpload({
                 style={styles.btnAddMore}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <FiPlus size={18} color="#5a0000" />
+                <FiPlus size={18} color="#085747" />
                 <span>Adicionar mais fotos</span>
               </button>
 
@@ -135,14 +134,13 @@ export default function GaleriaUpload({
                 onClick={limparTudo}
                 style={styles.btnClearAll}
               >
-                <FiTrash2 size={16} color="#991b1b" />
+                <FiTrash2 size={16} color="#dc2626" />
                 <span>Apagar todas</span>
               </button>
             </div>
           </div>
         )}
       </div>
-      {error && <span role="alert" style={styles.errorText}>{error}</span>}
     </div>
   );
 }
@@ -156,7 +154,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -173,11 +171,6 @@ const styles = {
     justifyContent: "stretch",
     boxSizing: "border-box",
     overflow: "hidden",
-  },
-  errorText: {
-    color: "#991b1b",
-    fontSize: "13px",
-    fontWeight: "500",
   },
   placeholderContent: {
     display: "flex",
@@ -234,7 +227,7 @@ const styles = {
     position: "absolute",
     top: "-6px",
     right: "-6px",
-    backgroundColor: "#991b1b",
+    backgroundColor: "#ef4444",
     border: "none",
     borderRadius: "50%",
     width: "22px",
@@ -276,7 +269,7 @@ const styles = {
     height: "42px",
     fontSize: "13px",
     fontWeight: "600",
-    color: "#6b0000",
+    color: "#085747",
     cursor: "pointer",
     display: "inline-flex",
     alignItems: "center",
@@ -291,7 +284,7 @@ const styles = {
     height: "42px",
     fontSize: "13px",
     fontWeight: "600",
-    color: "#991b1b",
+    color: "#dc2626",
     cursor: "pointer",
     display: "inline-flex",
     alignItems: "center",

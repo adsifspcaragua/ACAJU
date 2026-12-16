@@ -9,7 +9,7 @@ export default function PasswordRequirements({ password }) {
         const met = test(password);
 
         return (
-          <li key={key} style={{ ...styles.item, color: met ? '#991b1b' : '#64748b' }}>
+          <li key={key} style={{ ...styles.item, color: met ? '#15803d' : '#64748b' }}>
             <span aria-hidden="true">{met ? '✓' : '○'}</span>
             <span>{label}</span>
           </li>

@@ -1,43 +1,45 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import '@/app/admin/page.admin.css';
 import { postDocumentAction } from '@/actions/admActions';
-import { mostrarToastSucesso } from '@/components/ToastSucesso';
-import FormFeedback, {
-  FormFieldError,
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
   getFieldError,
-  getFieldStyle,
-  getFirstFieldError,
-} from '@/components/FormFeedback';
+  getGeneralFormError,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function RepositorioDocumentos() {
   const [state, formAction, isPending] = useActionState(postDocumentAction, null);
   const formRef = useRef(null);
-  const errorAlertRef = useRef(null);
-  const firstErrorRef = useRef(null);
-  const firstErrorField = getFirstFieldError(state?.errors, ["title", "description", "file"]);
-  const titleError = getFieldError(state?.errors, "title");
-  const descriptionError = getFieldError(state?.errors, "description");
-  const fileError = getFieldError(state?.errors, "file");
+  const [titleValue, setTitleValue] = useState("");
+  const [descriptionValue, setDescriptionValue] = useState("");
 
-  useEffect(() => {
-    if (!state?.success) return;
-    formRef.current?.reset();
-    mostrarToastSucesso(state.message || "Documento publicado com sucesso!");
-  }, [state]);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Documento publicado com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setTitleValue("");
+      setDescriptionValue("");
+    },
+  );
 
-  useEffect(() => {
-    if (!state?.error && !state?.message && !state?.errors) return;
-    (firstErrorRef.current ?? errorAlertRef.current)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [state?.error, state?.errors, state?.message]);
+  const titleError = getFieldError(state?.errors, ["title", "name", "nome"], ["title", "nome", "documento"]);
+  const descriptionError = getFieldError(
+    state?.errors,
+    ["description", "descricao", "descrição"],
+    ["description", "descricao", "descrição"],
+  );
+  const fileError = getFieldError(state?.errors, ["file", "arquivo", "pdf"], ["file", "arquivo", "pdf"]);
+  const generalError = getGeneralFormError(state);
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    setSuccessMessage("");
     startTransition(() => formAction(new FormData(event.currentTarget)));
   };
 
@@ -54,58 +56,51 @@ export default function RepositorioDocumentos() {
           </div>
         </div>
 
-        <form ref={formRef} style={styles.card} onSubmit={handleSubmit}>
-          <div
-            ref={firstErrorField === "title" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmit} noValidate>
+          <div style={styles.inputGroupFull}>
             <label htmlFor="document-title" style={styles.label}>NOME DO DOCUMENTO</label>
             <input 
               type="text" 
               id="document-title"
               name="title"
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
               placeholder="Ex: Estatuto da Associação 2026" 
-              style={getFieldStyle(styles.input, titleError)}
+              style={{ ...styles.input, ...getFieldBorderStyle(titleError) }}
               required
             />
-            <FormFieldError error={titleError} />
+            {titleError && <span style={styles.errorText}>{titleError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "description" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="document-description" style={styles.label}>DESCRIÇÃO DO DOCUMENTO</label>
             <textarea
               id="document-description"
               name="description"
-              style={getFieldStyle(styles.description, descriptionError)}
+              value={descriptionValue}
+              onChange={(e) => setDescriptionValue(e.target.value)}
+              style={{ ...styles.description, ...getFieldBorderStyle(descriptionError) }}
               required
             />
-            <FormFieldError error={descriptionError} />
+            {descriptionError && <span style={styles.errorText}>{descriptionError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "file" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="document-file" style={styles.label}>FICHEIRO (PDF)</label>
             <input
               type="file"
               id="document-file"
               name="file"
               accept=".pdf,application/pdf"
-              style={getFieldStyle(styles.input, fileError)}
+              style={{ ...styles.input, ...getFieldBorderStyle(fileError) }}
               required
             />
-            <FormFieldError error={fileError} />
+            {fileError && <span style={styles.errorText}>{fileError}</span>}
           </div>
 
-          {state && (
-            <div ref={errorAlertRef}>
-              <FormFeedback state={state} />
-            </div>
-          )}
+          {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+          {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
+
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
           </button>
@@ -185,7 +180,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -212,8 +207,10 @@ const styles = {
     fontSize: "15px",
     color: "#374151",
     boxSizing: "border-box",
+    outline: "none",
     fontFamily: "inherit",
   },
+  ...adminFeedbackStyles,
   uploadBox: {
     width: "100%",
     height: "52px",
@@ -263,7 +260,7 @@ const styles = {
     textOverflow: "ellipsis",
   },
   removeButton: {
-    backgroundColor: "#991b1b",
+    backgroundColor: "#ef4444",
     color: "#ffffff",
     border: "none",
     borderRadius: "50%",
@@ -278,7 +275,7 @@ const styles = {
     lineHeight: 1,
   },
   submitButton: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#085747",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",

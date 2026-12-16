@@ -6,8 +6,7 @@ export default function CapaUpload({
   label = "IMAGEM DE CAPA",
   name = "coverImage", // 1. Garante que o FormData capture o arquivo
   onChange,
-  initialPreview = null,
-  error = "",
+  initialPreview = null
 }) {
   const [selectedImage, setSelectedImage] = useState(initialPreview);
   const [isMounted, setIsMounted] = useState(false);
@@ -62,7 +61,7 @@ export default function CapaUpload({
         style={{ display: "none" }}
       />
 
-      <div style={{ ...styles.box, border: error ? "1px solid #991b1b" : styles.box.border }}>
+      <div style={styles.box}>
         {selectedImage ? (
           <div style={styles.previewContainer}>
             <img
@@ -92,7 +91,6 @@ export default function CapaUpload({
           </button>
         )}
       </div>
-      {error && <span role="alert" style={styles.errorText}>{error}</span>}
     </div>
   );
 }
@@ -108,7 +106,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -124,11 +122,6 @@ const styles = {
     alignItems: "center",
     padding: "0 14px",
     boxSizing: "border-box",
-  },
-  errorText: {
-    color: "#991b1b",
-    fontSize: "13px",
-    fontWeight: "500",
   },
   uploadArea: {
     display: "flex",
@@ -180,7 +173,7 @@ const styles = {
     textOverflow: "ellipsis",
   },
   removeButton: {
-    backgroundColor: "#991b1b",
+    backgroundColor: "#ef4444",
     color: "#ffffff",
     border: "none",
     borderRadius: "50%",

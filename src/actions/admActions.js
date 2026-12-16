@@ -39,6 +39,26 @@ function isPdfFile(file) {
     return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 }
 
+function validateCoverImageFile(file, emptyMessage = 'A imagem de capa é obrigatória.') {
+    if (!hasUploadedFile(file)) {
+        return emptyMessage;
+    }
+    if (!isImageFile(file)) {
+        return 'A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).';
+    }
+    return null;
+}
+
+function mergeValidationErrors(validation, extraErrors = {}) {
+    const fieldErrors = validation.success ? {} : { ...validation.error.flatten().fieldErrors };
+    for (const [key, message] of Object.entries(extraErrors)) {
+        if (message) {
+            fieldErrors[key] = [message];
+        }
+    }
+    return Object.keys(fieldErrors).length > 0 ? fieldErrors : null;
+}
+
 function databaseFailure(error, itemName) {
     if (error?.code === 'P2021') {
         const table = error.meta?.table;
@@ -114,7 +134,16 @@ export async function reviewAdminPublicationAction(_prevState, formData) {
         await logAdminAction(currentAdminId, `${action} ${category} ${id}`.slice(0, 191));
         revalidatePath('/admin/pendencias');
         revalidatePath('/admin/gerenciarPublicacoes');
-        return { success: true, id: `${category}-${id}` };
+        if (decision === 'APPROVED') {
+            revalidatePath(category === 'Notícia' ? '/noticias' : '/projetos');
+        }
+        return {
+            success: true,
+            id: `${category}-${id}`,
+            message: decision === 'APPROVED'
+                ? (category === 'Projeto' ? 'Projeto publicado com sucesso!' : 'Notícia publicada com sucesso!')
+                : 'Publicação rejeitada.',
+        };
     } catch (error) {
         console.error('Erro ao analisar publicação:', error);
         return { error: databaseFailure(error, 'a publicação') };
@@ -146,16 +175,10 @@ export async function updateAdminPublicationAction(_prevState, formData) {
         }
 
         const validation = schema.safeParse(values);
-        if (!validation.success) {
-            return {
-                error: 'Confira os campos da publicação e tente novamente.',
-                errors: validation.error.flatten().fieldErrors,
-                values,
-            };
-        }
-
-        const media = {};
         const coverFile = formData.get('coverImage');
+        const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
+        const documentFile = formData.get('file');
+
         const coverFolders = {
             'Notícia': 'newsCover',
             'Mutirão': 'mutiraoCover',
@@ -163,81 +186,99 @@ export async function updateAdminPublicationAction(_prevState, formData) {
             'Memória Caiçara': 'memoriasCover',
             'Mini-Museu': 'MiniMuseuImages',
         };
+        const galleryFolders = {
+            'Notícia': 'newsImage',
+            'Projeto': 'projectsImages',
+            'Memória Caiçara': 'memoriasImages',
+        };
 
+        let coverError = null;
         if (hasUploadedFile(coverFile)) {
-            if (!isImageFile(coverFile)) {
-                return {
-                    error: 'A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).',
-                    errors: { coverImage: ['A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).'] },
-                    values,
-                };
+            if (!coverFolders[category]) {
+                coverError = 'Esta categoria não possui imagem de capa.';
+            } else if (!isImageFile(coverFile)) {
+                coverError = 'A capa precisa ser um arquivo de imagem (PNG, JPEG, WebP, GIF ou AVIF).';
             }
+        } else if (
+            coverFolders[category] &&
+            formData.has('existingCoverImage') &&
+            !String(formData.get('existingCoverImage') ?? '').trim()
+        ) {
+            coverError = category === 'Mini-Museu'
+                ? 'A imagem do item é obrigatória.'
+                : 'A imagem de capa é obrigatória.';
+        }
 
-            let coverPath;
+        let galleryError = null;
+        if (galleryFiles.length > 0) {
+            if (!galleryFolders[category]) {
+                galleryError = 'Esta categoria não possui galeria de imagens.';
+            } else if (!galleryFiles.every(isImageFile)) {
+                galleryError = 'A galeria aceita somente arquivos de imagem.';
+            }
+        }
+
+        let fileError = null;
+        if (hasUploadedFile(documentFile)) {
+            if (category !== 'Documentos') {
+                fileError = 'O arquivo PDF só pode ser alterado na categoria Documentos.';
+            } else if (!isPdfFile(documentFile)) {
+                fileError = 'O novo arquivo precisa estar no formato PDF.';
+            }
+        }
+
+        const errors = mergeValidationErrors(validation, {
+            coverImage: coverError,
+            galleryImages: galleryError,
+            file: fileError,
+        });
+
+        if (errors) {
+            return {
+                error: 'Revise os campos indicados e tente novamente.',
+                errors,
+                values,
+            };
+        }
+
+        const media = {};
+        if (hasUploadedFile(coverFile)) {
             try {
-                coverPath = await saveFileLocally(coverFile, coverFolders[category]);
+                const coverPath = await saveFileLocally(coverFile, coverFolders[category]);
+                if (category === 'Mini-Museu') media.imageUrl = coverPath;
+                else media.coverImage = coverPath;
             } catch (error) {
-                console.error('Erro ao salvar imagem de capa da publicação:', error);
+                console.error('Erro ao salvar imagem de capa:', error);
                 return {
-                    error: 'Não foi possível salvar a imagem de capa.',
+                    error: 'Revise os campos indicados e tente novamente.',
                     errors: { coverImage: ['Não foi possível salvar a imagem de capa.'] },
                     values,
                 };
             }
-            if (category === 'Mini-Museu') media.imageUrl = coverPath;
-            else media.coverImage = coverPath;
         }
 
-        const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
         if (galleryFiles.length > 0) {
-            if (!galleryFiles.every(isImageFile)) {
-                return {
-                    error: 'A galeria aceita somente arquivos de imagem.',
-                    errors: { galleryImages: ['A galeria aceita somente arquivos de imagem.'] },
-                    values,
-                };
-            }
-
-            const galleryFolders = {
-                'Notícia': 'newsImage',
-                'Projeto': 'projectsImages',
-                'Memória Caiçara': 'memoriasImages',
-            };
-            if (!galleryFolders[category]) {
-                return { error: 'Esta categoria não possui galeria de imagens.', values };
-            }
             try {
                 media.galleryImages = await Promise.all(
                     galleryFiles.map((file) => saveFileLocally(file, galleryFolders[category])),
                 );
             } catch (error) {
-                console.error('Erro ao salvar imagens da galeria da publicação:', error);
+                console.error('Erro ao salvar galeria de imagens:', error);
                 return {
-                    error: 'Não foi possível salvar as imagens da galeria.',
+                    error: 'Revise os campos indicados e tente novamente.',
                     errors: { galleryImages: ['Não foi possível salvar as imagens da galeria.'] },
                     values,
                 };
             }
         }
 
-        const documentFile = formData.get('file');
         if (hasUploadedFile(documentFile)) {
-            if (category !== 'Documentos') {
-                return { error: 'O arquivo PDF só pode ser alterado na categoria Documentos.', values };
-            }
-            if (!isPdfFile(documentFile)) {
-                return {
-                    error: 'O novo arquivo precisa estar no formato PDF.',
-                    errors: { file: ['O novo arquivo precisa estar no formato PDF.'] },
-                    values,
-                };
-            }
             try {
                 media.fileUrl = await saveFileLocally(documentFile, 'documents');
             } catch (error) {
-                console.error('Erro ao salvar o arquivo PDF da publicação:', error);
+                console.error('Erro ao salvar arquivo PDF:', error);
                 return {
-                    error: 'Não foi possível salvar o arquivo PDF.',
+                    error: 'Revise os campos indicados e tente novamente.',
                     errors: { file: ['Não foi possível salvar o arquivo PDF.'] },
                     values,
                 };
@@ -253,7 +294,8 @@ export async function updateAdminPublicationAction(_prevState, formData) {
         const updatedTitle = validation.data.title ?? validation.data.name;
         return {
             success: true,
-            message: 'Publicação atualizada.',
+            message: 'Publicação atualizada com sucesso!',
+            timestamp: Date.now(),
             publication: {
                 id: `${category}-${updated.id}`,
                 title: updatedTitle,
@@ -286,6 +328,7 @@ export async function deleteAdminPublicationAction(category, id) {
         await deleteAdminPublication({ category, id });
         await logAdminAction(currentAdminId, `EXCLUIU ${category} ${id}`.slice(0, 191));
         revalidatePath('/admin/gerenciarPublicacoes');
+        revalidatePath('/admin/pendencias');
         if (category === 'Memória Caiçara') {
             revalidatePath('/memoriasCaicaras');
         }
@@ -343,11 +386,7 @@ export async function saveOperatingHoursAction(_prevState, formData) {
         await logAdminAction(currentAdminId, 'ATUALIZOU HORARIO DE FUNCIONAMENTO');
         revalidatePath('/admin/horarioFuncionamento');
         revalidatePath('/');
-        return {
-            success: true,
-            message: 'Horário de funcionamento salvo.',
-            timestamp: Date.now(),
-        };
+        return { success: true, message: 'Horário de funcionamento salvo.' };
     } catch (error) {
         console.error('Erro ao salvar horário de funcionamento:', error);
         return { error: databaseFailure(error, 'o horário de funcionamento') };
@@ -401,26 +440,14 @@ export async function postNewsActions(_prevState, formData) {
         };
     }
 
-    const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
-    if (!galleryFiles.every(isImageFile)) {
-        return {
-            errors: { galleryImages: ['A galeria aceita somente arquivos de imagem.'] },
-            message: 'Revise os campos indicados e tente novamente.',
-        };
-    }
+    const galleryFiles = formData.getAll('galleryImages');
     const imageUrls = [];
 
-    try {
-        for (const file of galleryFiles) {
+    for (const file of galleryFiles) {
+        if (file && file.size > 0) {
             const path = await saveFileLocally(file, 'newsImage');
             if (path) imageUrls.push(path);
         }
-    } catch (error) {
-        console.error('Erro ao salvar imagens da galeria da notícia:', error);
-        return {
-            error: 'Não foi possível salvar as imagens da galeria.',
-            errors: { galleryImages: ['Não foi possível salvar as imagens da galeria.'] },
-        };
     }
 
     try {
@@ -439,9 +466,14 @@ export async function postNewsActions(_prevState, formData) {
 
     revalidatePath('/admin/noticias');
     revalidatePath('/noticias');
+    if (validation.data.requiresReview) {
+        revalidatePath('/admin/pendencias');
+    }
     return {
         success: true,
-        message: 'Notícia publicada com sucesso!',
+        message: validation.data.requiresReview
+            ? 'Notícia enviada para análise com sucesso!'
+            : 'Notícia publicada com sucesso!',
         timestamp: Date.now(),
     };
 }
@@ -464,23 +496,14 @@ export async function postMutiraoAction(_prevState, formData) {
     };
 
     const validation = createMutiraoSchema.safeParse(rawData);
-
-    if (!validation.success) {
-        return validationFailure(validation);
-    }
-
     const coverFile = formData.get('coverImage');
+    const coverError = validateCoverImageFile(coverFile);
+    const errors = mergeValidationErrors(validation, { coverImage: coverError });
 
-    if (!coverFile || typeof coverFile === 'string' || coverFile.size === 0) {
+    if (errors) {
         return {
-            error: "A imagem de capa é obrigatória.",
-            errors: { coverImage: ["A imagem de capa é obrigatória."] },
-        };
-    }
-    if (!isImageFile(coverFile)) {
-        return {
-            error: "A capa precisa ser um arquivo de imagem válido.",
-            errors: { coverImage: ["A capa precisa ser um arquivo de imagem válido."] },
+            errors,
+            message: 'Revise os campos indicados e tente novamente.',
         };
     }
 
@@ -488,15 +511,14 @@ export async function postMutiraoAction(_prevState, formData) {
     try {
         coverPath = await saveFileLocally(coverFile, 'mutiraoCover');
     } catch (error) {
-        console.error('Erro ao salvar imagem do mutirão:', error);
+        console.error('Erro ao salvar imagem de capa:', error);
         return {
-            error: 'Não foi possível salvar a imagem de capa.',
             errors: { coverImage: ['Não foi possível salvar a imagem de capa.'] },
+            message: 'Revise os campos indicados e tente novamente.',
         };
     }
 
     try {
-
         await postMutirao({
             ...validation.data,
             type: validation.data.type.toUpperCase(),
@@ -532,26 +554,38 @@ export async function postProjectAction(_prevState, formData) {
         objective: formData.get('objective'),
         content: formData.get('content'),
         videoUrl: formData.get('videoUrl'),
+        pdfUrl: formData.get('pdfUrl'),
         requiresReview: formData.get('requiresReview'),
     };
 
     const validation = createProjetoSchema.safeParse(rawData);
-
-    if (!validation.success)
-        return validationFailure(validation);
-
     const coverFile = formData.get('coverImage');
+    const coverError = validateCoverImageFile(coverFile);
+    const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
+    const galleryError = !galleryFiles.every(isImageFile)
+        ? 'A galeria aceita somente arquivos de imagem.'
+        : null;
 
-    if (!coverFile || typeof coverFile === 'string' || coverFile.size === 0) {
-        return {
-            error: "A imagem de capa é obrigatória.",
-            errors: { coverImage: ["A imagem de capa é obrigatória."] },
-        };
+    const rawPdfUrl = String(formData.get('pdfUrl') ?? '').trim();
+    let pdfError = null;
+    if (rawPdfUrl) {
+        try {
+            new URL(rawPdfUrl);
+        } catch {
+            pdfError = 'Informe um link válido para o PDF (ex: https://...).';
+        }
     }
-    if (!isImageFile(coverFile)) {
+
+    const errors = mergeValidationErrors(validation, {
+        coverImage: coverError,
+        galleryImages: galleryError,
+        pdfUrl: pdfError,
+    });
+
+    if (errors) {
         return {
-            error: "A capa precisa ser um arquivo de imagem válido.",
-            errors: { coverImage: ["A capa precisa ser um arquivo de imagem válido."] },
+            errors,
+            message: 'Revise os campos indicados e tente novamente.',
         };
     }
 
@@ -559,45 +593,38 @@ export async function postProjectAction(_prevState, formData) {
     try {
         coverPath = await saveFileLocally(coverFile, 'projectsCover');
     } catch (error) {
-        console.error('Erro ao salvar imagem de capa do projeto:', error);
+        console.error('Erro ao salvar imagem de capa:', error);
         return {
-            error: 'Não foi possível salvar a imagem de capa.',
             errors: { coverImage: ['Não foi possível salvar a imagem de capa.'] },
+            message: 'Revise os campos indicados e tente novamente.',
         };
     }
 
-    const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
-    if (!galleryFiles.every(isImageFile)) {
-        return {
-            error: 'A galeria aceita somente arquivos de imagem.',
-            errors: { galleryImages: ['A galeria aceita somente arquivos de imagem.'] },
-        };
-    }
     const imageUrls = [];
-
-    for (const file of galleryFiles) {
-        try {
+    try {
+        for (const file of galleryFiles) {
             const path = await saveFileLocally(file, 'projectsImages');
             if (path) imageUrls.push(path);
-        } catch (error) {
-            console.error('Erro ao salvar imagem da galeria do projeto:', error);
-            return {
-                error: 'Não foi possível salvar as imagens da galeria.',
-                errors: { galleryImages: ['Não foi possível salvar as imagens da galeria.'] },
-            };
         }
+    } catch (error) {
+        console.error('Erro ao salvar fotos da galeria:', error);
+        return {
+            errors: { galleryImages: ['Não foi possível salvar as imagens da galeria.'] },
+            message: 'Revise os campos indicados e tente novamente.',
+        };
     }
 
     try {
         await postProjects({
             ...validation.data,
             bodyContent: validation.data.content,
+            pdfUrl: rawPdfUrl || null,
             status: validation.data.requiresReview ? 'PENDING' : 'APPROVED',
             coverImage: coverPath,
             adminId: currentAdminId,
             images: imageUrls,
-        })
-        await logAdminAction(currentAdminId, "POST PROJECTS")
+        });
+        await logAdminAction(currentAdminId, "POST PROJECTS");
     } catch (error) {
         console.error('Erro ao cadastrar projeto', error);
         return { error: databaseFailure(error, 'o projeto') };
@@ -605,13 +632,17 @@ export async function postProjectAction(_prevState, formData) {
 
     revalidatePath('/admin/projetos');
     revalidatePath('/projetos');
+    if (validation.data.requiresReview) {
+        revalidatePath('/admin/pendencias');
+    }
     return {
         success: true,
-        message: 'Projeto publicado com sucesso!',
+        message: validation.data.requiresReview
+            ? 'Projeto enviado para análise com sucesso!'
+            : 'Projeto publicado com sucesso!',
         timestamp: Date.now(),
     };
 }
-
 
 export async function postMemoriasCaicarasAction(_prevState, formData) {
     let values = {};
@@ -623,63 +654,29 @@ export async function postMemoriasCaicarasAction(_prevState, formData) {
         }
 
         const validation = createMemoriaSchema.safeParse(values);
-        if (!validation.success) {
-            return {
-                error: 'Confira os campos da memória e tente novamente.',
-                errors: validation.error.flatten().fieldErrors,
-                values,
-            };
-        }
-
         const coverFile = formData.get('coverImage');
-        if (!hasUploadedFile(coverFile)) {
-            return {
-                error: 'A imagem de capa é obrigatória.',
-                errors: { coverImage: ['A imagem de capa é obrigatória.'] },
-                values,
-            };
-        }
-        if (!isImageFile(coverFile)) {
-            return {
-                error: 'A imagem de capa precisa ser um arquivo de imagem válido.',
-                errors: { coverImage: ['A imagem de capa precisa ser um arquivo de imagem válido.'] },
-                values,
-            };
-        }
-
-        let coverPath;
-        try {
-            coverPath = await saveFileLocally(coverFile, 'memoriasCover');
-        } catch (error) {
-            console.error('Erro ao salvar a capa da memória caiçara:', error);
-            return {
-                error: 'Não foi possível salvar a imagem de capa.',
-                errors: { coverImage: ['Não foi possível salvar a imagem de capa.'] },
-                values,
-            };
-        }
+        const coverError = validateCoverImageFile(coverFile);
         const galleryFiles = formData.getAll('galleryImages').filter(hasUploadedFile);
-        if (!galleryFiles.every(isImageFile)) {
+        const galleryError = !galleryFiles.every(isImageFile)
+            ? 'A galeria aceita somente arquivos de imagem.'
+            : null;
+        const errors = mergeValidationErrors(validation, {
+            coverImage: coverError,
+            galleryImages: galleryError,
+        });
+
+        if (errors) {
             return {
-                error: 'A galeria aceita somente arquivos de imagem.',
-                errors: { galleryImages: ['A galeria aceita somente arquivos de imagem.'] },
+                errors,
+                message: 'Revise os campos indicados e tente novamente.',
                 values,
             };
         }
 
-        let imageUrls;
-        try {
-            imageUrls = await Promise.all(
-                galleryFiles.map((file) => saveFileLocally(file, 'memoriasImages')),
-            );
-        } catch (error) {
-            console.error('Erro ao salvar imagens da galeria da memória caiçara:', error);
-            return {
-                error: 'Não foi possível salvar as imagens da galeria.',
-                errors: { galleryImages: ['Não foi possível salvar as imagens da galeria.'] },
-                values,
-            };
-        }
+        const coverPath = await saveFileLocally(coverFile, 'memoriasCover');
+        const imageUrls = await Promise.all(
+            galleryFiles.map((file) => saveFileLocally(file, 'memoriasImages')),
+        );
 
         await postMemoriasCaicaras({
             ...validation.data,
@@ -691,6 +688,11 @@ export async function postMemoriasCaicarasAction(_prevState, formData) {
 
         revalidatePath('/admin/memoriasCaicaras');
         revalidatePath('/memoriasCaicaras');
+        return {
+            success: true,
+            message: 'Memória publicada com sucesso!',
+            timestamp: Date.now(),
+        };
     } catch (error) {
         console.error('Erro ao cadastrar memória caiçara:', error);
         const errorMessage = error?.code
@@ -698,14 +700,7 @@ export async function postMemoriasCaicarasAction(_prevState, formData) {
             : 'Não foi possível publicar a memória. Confira os dados e os arquivos e tente novamente.';
         return { error: errorMessage, values };
     }
-
-    return {
-        success: true,
-        message: 'Memória Caiçara publicada com sucesso!',
-        timestamp: Date.now(),
-    };
 }
-
 
 export async function postMiniMuseuItemAction(_prevState, formData) {
     const currentAdminId = await getCurrentAdminId();
@@ -719,31 +714,25 @@ export async function postMiniMuseuItemAction(_prevState, formData) {
     };
 
     const validation = createMiniMuseuSchema.safeParse(rawData);
-
-    if (!validation.success)
-        return validationFailure(validation);
-
     const coverFile = formData.get('coverImage');
-    if (!coverFile || typeof coverFile === 'string' || coverFile.size === 0) {
+    const coverError = validateCoverImageFile(coverFile, 'A imagem do item é obrigatória.');
+    const errors = mergeValidationErrors(validation, { coverImage: coverError });
+
+    if (errors) {
         return {
-            error: 'A imagem do item é obrigatória.',
-            errors: { coverImage: ['A imagem do item é obrigatória.'] },
+            errors,
+            message: 'Revise os campos indicados e tente novamente.',
         };
     }
-    if (!isImageFile(coverFile)) {
-        return {
-            error: 'A imagem do item precisa ser um arquivo de imagem válido.',
-            errors: { coverImage: ['A imagem do item precisa ser um arquivo de imagem válido.'] },
-        };
-    }
+
     let coverPath;
     try {
         coverPath = await saveFileLocally(coverFile, 'MiniMuseuImages');
     } catch (error) {
-        console.error('Erro ao salvar a imagem do Mini-Museu:', error);
+        console.error('Erro ao salvar imagem do item:', error);
         return {
-            error: 'Não foi possível salvar a imagem do item.',
             errors: { coverImage: ['Não foi possível salvar a imagem do item.'] },
+            message: 'Revise os campos indicados e tente novamente.',
         };
     }
 
@@ -753,7 +742,7 @@ export async function postMiniMuseuItemAction(_prevState, formData) {
             imageUrl: coverPath,
             adminId: currentAdminId,
         });
-        await logAdminAction(currentAdminId, "Post mini museu")
+        await logAdminAction(currentAdminId, "Post mini museu");
     } catch (error) {
         console.error('Erro ao cadastrar mini museu', error);
         return { error: databaseFailure(error, 'o item do Mini-Museu') };
@@ -768,7 +757,6 @@ export async function postMiniMuseuItemAction(_prevState, formData) {
     };
 }
 
-
 export async function postDocumentAction(_prevState, formData) {
     const currentAdminId = await getCurrentAdminId();
     if (!currentAdminId) {
@@ -781,31 +769,30 @@ export async function postDocumentAction(_prevState, formData) {
     };
 
     const validation = createDocumentoSchema.safeParse(rawData);
-
-    if (!validation.success)
-        return validationFailure(validation);
-
     const file = formData.get('file');
-    if (!file || typeof file === 'string' || file.size === 0) {
+    let fileError = null;
+    if (!hasUploadedFile(file)) {
+        fileError = 'O arquivo PDF é obrigatório.';
+    } else if (!isPdfFile(file)) {
+        fileError = 'Envie um arquivo PDF válido.';
+    }
+    const errors = mergeValidationErrors(validation, { file: fileError });
+
+    if (errors) {
         return {
-            error: 'O arquivo PDF é obrigatório.',
-            errors: { file: ['O arquivo PDF é obrigatório.'] },
+            errors,
+            message: 'Revise os campos indicados e tente novamente.',
         };
     }
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        return {
-            error: 'Envie um arquivo PDF válido.',
-            errors: { file: ['Envie um arquivo PDF válido.'] },
-        };
-    }
+
     let fileUrl;
     try {
         fileUrl = await saveFileLocally(file, 'documents');
     } catch (error) {
-        console.error('Erro ao salvar o arquivo PDF:', error);
+        console.error('Erro ao salvar arquivo PDF:', error);
         return {
-            error: 'Não foi possível salvar o arquivo PDF.',
             errors: { file: ['Não foi possível salvar o arquivo PDF.'] },
+            message: 'Revise os campos indicados e tente novamente.',
         };
     }
 

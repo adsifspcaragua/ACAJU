@@ -19,22 +19,6 @@ const memorySexoSchema = z.preprocess(
     z.enum(['M', 'F']).nullable().optional(),
 );
 
-const mutiraoDateSchema = z
-    .string({ required_error: 'A data é obrigatória.' })
-    .min(1, { message: 'Informe a data do mutirão.' })
-    .refine((value) => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-        const [year, month, day] = value.split('-').map(Number);
-        const date = new Date(Date.UTC(year, month - 1, day));
-        return (
-            date.getUTCFullYear() === year &&
-            date.getUTCMonth() === month - 1 &&
-            date.getUTCDate() === day &&
-            value >= '2020-01-01' &&
-            value <= '2099-12-31'
-        );
-    }, { message: 'Informe uma data válida entre 2020 e 2099.' });
-
 
 
 export const createNewsSchema = z.object({
@@ -66,7 +50,9 @@ export const createMutiraoSchema = z.object({
         error: 'Selecione um tipo válido de mutirão.',
     }),
 
-    date: mutiraoDateSchema,
+    date: z
+        .string({ required_error: 'A data é obrigatória.' })
+        .min(1, { message: 'Informe a data do mutirão.' }),
 
     time: z
         .string({ required_error: 'O horário é obrigatório.' })

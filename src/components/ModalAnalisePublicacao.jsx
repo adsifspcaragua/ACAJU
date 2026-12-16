@@ -1,35 +1,23 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect } from "react";
 import { reviewAdminPublicationAction } from '@/actions/admActions';
 import FormFeedback from '@/components/FormFeedback';
 
-export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, onEdit, item }) {
-  const [mostrarRejeicao, setMostrarRejeicao] = useState(false);
+export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, onEdit, onDelete, item }) {
   const [reviewState, reviewAction, isPending] = useActionState(reviewAdminPublicationAction, null);
-  const errorAlertRef = useRef(null);
 
   useEffect(() => {
     if (!reviewState?.success || !item) return;
-    onReviewed(item.id);
-    setMostrarRejeicao(false);
+    onReviewed(item.id, reviewState.message);
     onClose();
   }, [reviewState, item, onReviewed, onClose]);
-
-  useEffect(() => {
-    if (!reviewState?.error) return;
-    errorAlertRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [reviewState?.error]);
 
   if (!isOpen || !item) return null;
 
   const isProjeto = item.tipo?.toUpperCase() === "PROJETO";
 
   const handleCloseModal = () => {
-    setMostrarRejeicao(false);
     onClose();
   };
 
@@ -126,25 +114,11 @@ export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, on
 
         <hr style={styles.divider} />
 
+        <FormFeedback state={reviewState} />
+
         <form action={reviewAction} style={styles.reviewForm}>
           <input type="hidden" name="id" value={item.recordId} />
           <input type="hidden" name="category" value={item.category} />
-          {mostrarRejeicao && (
-            <div style={styles.rejeicaoBox}>
-              <label htmlFor="review-reason" style={styles.labelRejeicao}>JUSTIFICATIVA DA REJEIÇÃO (OBRIGATÓRIA)</label>
-              <textarea
-                id="review-reason"
-                name="reason"
-                required
-                minLength={5}
-                placeholder="Explique o motivo da rejeição..."
-                style={styles.textarea}
-              />
-            </div>
-          )}
-          <div ref={errorAlertRef}>
-            <FormFeedback state={reviewState} />
-          </div>
           <div style={styles.buttonGroup}>
             <button
               type="button"
@@ -157,15 +131,14 @@ export default function ModalAnalisePublicacao({ isOpen, onClose, onReviewed, on
             <button type="submit" name="decision" value="APPROVED" disabled={isPending} style={styles.btnAprovar}>
               {isPending ? 'Salvando...' : 'Aprovar'}
             </button>
-            {mostrarRejeicao ? (
-              <button type="submit" name="decision" value="REJECTED" disabled={isPending} style={styles.btnRejeitar}>
-                Confirmar rejeição
-              </button>
-            ) : (
-              <button type="button" onClick={() => setMostrarRejeicao(true)} style={styles.btnRejeitar}>
-                Rejeitar
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => onDelete(item)}
+              disabled={isPending}
+              style={styles.btnRejeitar}
+            >
+              Excluir
+            </button>
           </div>
         </form>
 
@@ -209,8 +182,8 @@ const styles = {
     alignItems: "center",
   },
   typeBadge: {
-    backgroundColor: "#fdf2f2",
-    color: "#991b1b",
+    backgroundColor: "#fef08a",
+    color: "#854d0e",
     padding: "4px 10px",
     borderRadius: "4px",
     fontSize: "12px",
@@ -232,7 +205,7 @@ const styles = {
   },
   mainTitle: {
     fontSize: "24px",
-    color: "#6b0000",
+    color: "#111827",
     margin: 0,
     fontWeight: "bold",
   },
@@ -305,13 +278,13 @@ const styles = {
   videoLink: {
     display: "block",
     padding: "12px",
-    backgroundColor: "#fdf2f2",
-    color: "#991b1b",
+    backgroundColor: "#eff6ff",
+    color: "#2563eb",
     borderRadius: "6px",
     fontSize: "13px",
     wordBreak: "break-all",
     textDecoration: "none",
-    border: "1px solid #fca5a5",
+    border: "1px solid #bfdbfe",
     width: "100%",
     boxSizing: "border-box",
   },
@@ -365,7 +338,7 @@ const styles = {
     gap: "14px",
   },
   btnAprovar: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#058339",
     color: "white",
     padding: "12px 36px",
     borderRadius: "6px",
@@ -375,7 +348,7 @@ const styles = {
     fontSize: "14px",
   },
   btnEditar: {
-    backgroundColor: "#7a0000",
+    backgroundColor: "#1d4ed8",
     color: "white",
     padding: "12px 24px",
     borderRadius: "6px",
@@ -385,7 +358,7 @@ const styles = {
     fontSize: "14px",
   },
   btnRejeitar: {
-    backgroundColor: "#991b1b",
+    backgroundColor: "#eb3636",
     color: "white",
     padding: "12px 36px",
     borderRadius: "6px",
@@ -393,39 +366,5 @@ const styles = {
     cursor: "pointer",
     fontWeight: "bold",
     fontSize: "14px",
-  },
-  rejeicaoBox: {
-    padding: "20px",
-    borderRadius: "8px",
-    backgroundColor: "#FFFF",     
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-  },
-  labelRejeicao: {
-    fontWeight: "bold",
-    fontSize: "12px",
-    color: "#374151",
-  },
-  textarea: {
-    width: "100%",
-    height: "90px",
-    padding: "10px",
-    borderRadius: "6px",
-    border: "1px solid #e5e7eb",
-    resize: "vertical",
-    outline: "none",
-    fontFamily: "inherit",
-    boxSizing: "border-box",
-  },
-  btnConfirmar: {
-    backgroundColor: "#991b1b",
-    color: "white",
-    padding: "10px 20px",
-    borderRadius: "6px",
-    border: "none",
-    cursor: "pointer",
-    fontWeight: "bold",
-    fontSize: "13px",
   },
 };

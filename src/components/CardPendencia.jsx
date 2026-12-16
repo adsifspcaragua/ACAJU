@@ -28,7 +28,7 @@ const styles = {
     borderRadius: "12px",
     padding: "24px 32px",
     boxShadow: "0 8px 20px rgba(0,0,0,0.1)",
-    border: "2px solid #fca5a5",
+    border: "2px solid #facc15",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
@@ -50,7 +50,7 @@ const styles = {
   itemTitle: {
     fontSize: "20px",
     fontWeight: "bold",
-    color: "#6b0000",
+    color: "#1f2937",
     margin: 0,
   },
   metaText: {
@@ -58,7 +58,7 @@ const styles = {
     color: "#9ca3af",
   },
   actionButton: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#085747",
     color: "#ffffff",
     border: "none",
     borderRadius: "6px",

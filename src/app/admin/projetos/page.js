@@ -4,58 +4,77 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import GaleriaUpload from "@/components/GaleriaUpload"; 
 import CapaUpload from "@/components/CapaUpload";
-import FormFeedback, {
-  FormFieldError,
-  getFieldError,
-  getFieldStyle,
-  getFirstFieldError,
-} from "@/components/FormFeedback";
 import '@/app/admin/page.admin.css';
 import { postProjectAction } from '@/actions/admActions';
-import { mostrarToastSucesso } from '@/components/ToastSucesso';
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  getUploadWrapperStyle,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function GerenciarProjetos() {
   const [state, formAction, isPending] = useActionState(postProjectAction, null);
+  const formRef = useRef(null);
+  const [titleValue, setTitleValue] = useState("");
+  const [coordinatorValue, setCoordinatorValue] = useState("");
+  const [objectiveValue, setObjectiveValue] = useState("");
+  const [contentValue, setContentValue] = useState("");
+  const [videoUrlValue, setVideoUrlValue] = useState("");
+  const [pdfUrlValue, setPdfUrlValue] = useState("");
   const [solicitarAnalise, setSolicitarAnalise] = useState(false);
   const [galeriaFotos, setGaleriaFotos] = useState([]);
-  const [isMounted, setIsMounted] = useState(false);
   const [uploadKey, setUploadKey] = useState(0);
-  const formRef = useRef(null);
-  const errorAlertRef = useRef(null);
-  const firstErrorRef = useRef(null);
-  const fieldOrder = ["title", "coordinator", "objective", "content", "coverImage", "videoUrl", "galleryImages"];
-  const firstErrorField = getFirstFieldError(state?.errors, fieldOrder);
-  const titleError = getFieldError(state?.errors, "title");
-  const coordinatorError = getFieldError(state?.errors, "coordinator");
-  const objectiveError = getFieldError(state?.errors, "objective");
-  const contentError = getFieldError(state?.errors, "content");
-  const coverImageError = getFieldError(state?.errors, "coverImage");
-  const videoUrlError = getFieldError(state?.errors, "videoUrl");
-  const galleryImagesError = getFieldError(state?.errors, "galleryImages");
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (!state?.success) return;
-    formRef.current?.reset();
-    setSolicitarAnalise(false);
-    setGaleriaFotos([]);
-    setUploadKey((current) => current + 1);
-    mostrarToastSucesso(state.message || "Projeto publicado com sucesso!");
-  }, [state]);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Projeto publicado com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setTitleValue("");
+      setCoordinatorValue("");
+      setObjectiveValue("");
+      setContentValue("");
+      setVideoUrlValue("");
+      setPdfUrlValue("");
+      setGaleriaFotos([]);
+      setSolicitarAnalise(false);
+      setUploadKey((prev) => prev + 1);
+    },
+  );
 
-  useEffect(() => {
-    if (!state?.error && !state?.message && !state?.errors) return;
-    (firstErrorRef.current ?? errorAlertRef.current)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [state?.error, state?.errors, state?.message]);
+  const titleError = getFieldError(state?.errors, ["title", "titulo"], ["title", "titulo", "título"]);
+  const coordinatorError = getFieldError(state?.errors, ["coordinator", "coordenador"], ["coordinator", "coordenador"]);
+  const objectiveError = getFieldError(state?.errors, ["objective", "objetivo"], ["objective", "objetivo"]);
+  const contentError = getFieldError(state?.errors, ["content", "conteudo", "conteúdo", "bodyContent"], ["content", "conteudo", "conteúdo"]);
+  const coverError = getFieldError(
+    state?.errors,
+    ["coverImage", "capa", "cover", "cover_image"],
+    ["capa", "cover", "imagem de capa"],
+  );
+  const videoError = getFieldError(state?.errors, ["videoUrl", "video", "vídeo", "video_url"], ["video", "vídeo", "youtube"]);
+  const pdfError = getFieldError(
+    state?.errors,
+    ["pdfUrl", "pdf", "pdf_url", "documento"],
+    ["pdf", "documento", "link do pdf"],
+  );
+  const galleryError = getFieldError(
+    state?.errors,
+    ["galleryImages", "galeria", "gallery", "gallery_images"],
+    ["galeria", "gallery", "fotos"],
+  );
+  const generalError = getGeneralFormError(state);
 
   const handleSubmitWithFiles = (event) => {
     event.preventDefault();
+    setSuccessMessage("");
     const formData = new FormData(event.currentTarget);
     galeriaFotos.forEach((file) => {
       formData.append('galleryImages', file);
@@ -75,91 +94,83 @@ export default function GerenciarProjetos() {
           </div>
         </div>
 
-        <form ref={formRef} style={styles.card} onSubmit={handleSubmitWithFiles}>
-          <div
-            ref={firstErrorField === "title" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmitWithFiles} noValidate>
+          <div style={styles.inputGroupFull}>
             <label htmlFor="project-title" style={styles.label}>TÍTULO DO PROJETO</label>
             <input 
               type="text" 
               id="project-title"
               name="title"
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
               placeholder="Ex: Preservação do Rio Juqueriquerê" 
-              style={getFieldStyle(styles.input, titleError)}
+              style={{ ...styles.input, ...getFieldBorderStyle(titleError) }}
               required
             />
-            <FormFieldError error={titleError} />
+            {titleError && <span style={styles.errorText}>{titleError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "coordinator" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="project-coordinator" style={styles.label}>COORDENADOR</label>
             <input 
               type="text" 
               id="project-coordinator"
               name="coordinator"
+              value={coordinatorValue}
+              onChange={(e) => setCoordinatorValue(e.target.value)}
               placeholder="Nome do coordenador" 
-              style={getFieldStyle(styles.input, coordinatorError)}
+              style={{ ...styles.input, ...getFieldBorderStyle(coordinatorError) }}
               required
             />
-            <FormFieldError error={coordinatorError} />
+            {coordinatorError && <span style={styles.errorText}>{coordinatorError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "objective" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="project-objective" style={styles.label}>OBJETIVO</label>
             <textarea 
               id="project-objective"
               name="objective"
+              value={objectiveValue}
+              onChange={(e) => setObjectiveValue(e.target.value)}
               placeholder="Descreva de forma breve o objetivo..." 
-              style={getFieldStyle({...styles.textarea, height: "80px"}, objectiveError)}
+              style={{ ...styles.textarea, height: "80px", ...getFieldBorderStyle(objectiveError) }} 
               required
             />
-            <FormFieldError error={objectiveError} />
+            {objectiveError && <span style={styles.errorText}>{objectiveError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "content" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="project-content" style={styles.label}>CORPO DO PROJETO (TEXTO DETALHADO)</label>
             <textarea
               id="project-content"
               name="content"
-              style={getFieldStyle(styles.textarea, contentError)}
+              value={contentValue}
+              onChange={(e) => setContentValue(e.target.value)}
+              style={{ ...styles.textarea, ...getFieldBorderStyle(contentError) }}
               required
             />
-            <FormFieldError error={contentError} />
+            {contentError && <span style={styles.errorText}>{contentError}</span>}
           </div>
 
           <div style={styles.row}>
-
-            <div
-              ref={firstErrorField === "coverImage" ? firstErrorRef : null}
-              style={styles.inputGroupHalf}
-            >
-              {isMounted ? (
-                <CapaUpload
-                  key={`project-cover-${uploadKey}`}
-                  label="IMAGEM DE CAPA" 
-                  error={coverImageError}
-                />
-              ) : (
-                <div
-                  ref={firstErrorField === "videoUrl" ? firstErrorRef : null}
-                  style={styles.inputGroupHalf}
-                >
-                  <span style={styles.label}>IMAGEM DE CAPA</span>
-                  <div style={styles.loadingContainer}>
-                    <span style={styles.loadingText}>Carregando...</span>
+            <div style={styles.inputGroupHalf}>
+              <div style={getUploadWrapperStyle(coverError)}>
+                {isMounted ? (
+                  <CapaUpload 
+                    key={`capa-${uploadKey}`}
+                    label="IMAGEM DE CAPA" 
+                    name="coverImage"
+                  />
+                ) : (
+                  <div style={styles.inputGroupHalf}>
+                    <span style={styles.label}>IMAGEM DE CAPA</span>
+                    <div style={styles.loadingContainer}>
+                      <span style={styles.loadingText}>Carregando...</span>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+              {coverError && <span style={styles.errorText}>{coverError}</span>}
             </div>
 
             <div style={styles.inputGroupHalf}>
@@ -168,24 +179,39 @@ export default function GerenciarProjetos() {
                 type="text" 
                 id="project-video"
                 name="videoUrl"
+                value={videoUrlValue}
+                onChange={(e) => setVideoUrlValue(e.target.value)}
                 placeholder="insira aqui seu link do youtube" 
-                style={getFieldStyle(styles.input, videoUrlError)}
+                style={{ ...styles.input, ...getFieldBorderStyle(videoError) }}
               />
-              <FormFieldError error={videoUrlError} />
+              {videoError && <span style={styles.errorText}>{videoError}</span>}
             </div>
           </div>
 
-          <div
-            ref={firstErrorField === "galleryImages" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
-            <GaleriaUpload
-              key={`project-gallery-${uploadKey}`}
-              label="FOTOS DO PROJETO"
-              titulo="CLIQUE PARA SELECIONAR FOTOS DO PROJETO"
-              onChange={setGaleriaFotos}
-              error={galleryImagesError}
+          <div style={styles.inputGroupFull}>
+            <label htmlFor="project-pdf" style={styles.label}>LINK DO PDF (OPCIONAL)</label>
+            <input 
+              type="url" 
+              id="project-pdf"
+              name="pdfUrl"
+              value={pdfUrlValue}
+              onChange={(e) => setPdfUrlValue(e.target.value)}
+              placeholder="Insira aqui o link do PDF (ex: Google Drive ou site)" 
+              style={{ ...styles.input, ...getFieldBorderStyle(pdfError) }}
             />
+            {pdfError && <span style={styles.errorText}>{pdfError}</span>}
+          </div>
+
+          <div style={styles.inputGroupFull}>
+            <div style={getUploadWrapperStyle(galleryError)}>
+              <GaleriaUpload 
+                key={`galeria-${uploadKey}`}
+                label="FOTOS DO PROJETO"
+                titulo="CLIQUE PARA SELECIONAR FOTOS DO PROJETO"
+                onChange={setGaleriaFotos}
+              />
+            </div>
+            {galleryError && <span style={styles.errorText}>{galleryError}</span>}
           </div>
 
           <div style={styles.switchContainer}>
@@ -197,7 +223,7 @@ export default function GerenciarProjetos() {
               onClick={() => setSolicitarAnalise(!solicitarAnalise)}
               style={{
                 ...styles.switchTrack,
-                backgroundColor: solicitarAnalise ? "#5a0000" : "#e5e7eb"
+                backgroundColor: solicitarAnalise ? "#085747" : "#e5e7eb"
               }}
             >
               <div style={{
@@ -213,11 +239,9 @@ export default function GerenciarProjetos() {
             value={solicitarAnalise ? "on" : "off"}
           />
 
-          {state && (
-            <div ref={errorAlertRef}>
-              <FormFeedback state={state} />
-            </div>
-          )}
+          {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+          {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
+
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
           </button>
@@ -310,7 +334,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -356,6 +380,7 @@ const styles = {
     fontSize: "14px",
     fontFamily: "inherit",
   },
+  ...adminFeedbackStyles,
   switchContainer: {
     display: "flex",
     alignItems: "center",
@@ -388,7 +413,7 @@ const styles = {
     alignSelf: "center",
   },
   submitButton: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#085747",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",

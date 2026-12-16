@@ -258,9 +258,9 @@ const styles = {
     width: "100%",
     maxWidth: "950px",
     padding: "12px 16px",
-    borderLeft: "4px solid #991b1b",
-    backgroundColor: "#fdf2f2",
-    color: "#991b1b",
+    borderLeft: "4px solid #b91c1c",
+    backgroundColor: "#fef2f2",
+    color: "#7f1d1d",
     boxSizing: "border-box",
   },
   emptyMessage: {

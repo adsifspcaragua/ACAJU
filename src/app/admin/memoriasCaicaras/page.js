@@ -4,57 +4,71 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import GaleriaUpload from "@/components/GaleriaUpload";  
 import CapaUpload from "@/components/CapaUpload";
-import FormFeedback, {
-  FormFieldError,
-  getFieldError,
-  getFieldStyle,
-  getFirstFieldError,
-} from "@/components/FormFeedback";
 import '@/app/admin/page.admin.css';
 import { postMemoriasCaicarasAction } from '@/actions/admActions';
-import { mostrarToastSucesso } from '@/components/ToastSucesso';
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  getUploadWrapperStyle,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function MemoriasCaicaras() {
   const [state, formAction, isPending] = useActionState(postMemoriasCaicarasAction, null);
-  const [galeriaFotos, setGaleriaFotos] = useState([]);
-  const [isMounted, setIsMounted] = useState(false);
-  const [uploadKey, setUploadKey] = useState(0);
   const formRef = useRef(null);
-  const errorAlertRef = useRef(null);
-  const firstErrorRef = useRef(null);
-  const fieldOrder = ["title", "content", "sexo", "legendaFoto", "textoSecundario", "coverImage", "videoUrl", "galleryImages"];
-  const firstErrorField = getFirstFieldError(state?.errors, fieldOrder);
-  const titleError = getFieldError(state?.errors, "title");
-  const contentError = getFieldError(state?.errors, "content");
-  const sexoError = getFieldError(state?.errors, "sexo");
-  const legendaFotoError = getFieldError(state?.errors, "legendaFoto");
-  const textoSecundarioError = getFieldError(state?.errors, "textoSecundario");
-  const coverImageError = getFieldError(state?.errors, "coverImage");
-  const videoUrlError = getFieldError(state?.errors, "videoUrl");
-  const galleryImagesError = getFieldError(state?.errors, "galleryImages");
+  const [titleValue, setTitleValue] = useState("");
+  const [contentValue, setContentValue] = useState("");
+  const [sexoValue, setSexoValue] = useState("");
+  const [legendaFotoValue, setLegendaFotoValue] = useState("");
+  const [textoSecundarioValue, setTextoSecundarioValue] = useState("");
+  const [videoUrlValue, setVideoUrlValue] = useState("");
+  const [galeriaFotos, setGaleriaFotos] = useState([]);
+  const [uploadKey, setUploadKey] = useState(0);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (!state?.success) return;
-    formRef.current?.reset();
-    setGaleriaFotos([]);
-    setUploadKey((current) => current + 1);
-    mostrarToastSucesso(state.message || "Memória Caiçara publicada com sucesso!");
-  }, [state]);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Memória publicada com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setTitleValue("");
+      setContentValue("");
+      setSexoValue("");
+      setLegendaFotoValue("");
+      setTextoSecundarioValue("");
+      setVideoUrlValue("");
+      setGaleriaFotos([]);
+      setUploadKey((prev) => prev + 1);
+    },
+  );
 
-  useEffect(() => {
-    if (!state?.error && !state?.message && !state?.errors) return;
-    (firstErrorRef.current ?? errorAlertRef.current)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [state?.error, state?.errors, state?.message]);
+  const titleError = getFieldError(state?.errors, ["title", "titulo"], ["title", "titulo", "título"]);
+  const contentError = getFieldError(state?.errors, ["content", "conteudo", "conteúdo"], ["content", "conteudo", "conteúdo"]);
+  const sexoError = getFieldError(state?.errors, ["sexo"], ["sexo"]);
+  const legendaFotoError = getFieldError(state?.errors, ["legendaFoto"], ["legenda"]);
+  const textoSecundarioError = getFieldError(state?.errors, ["textoSecundario"], ["texto secundário", "texto secundario"]);
+  const coverError = getFieldError(
+    state?.errors,
+    ["coverImage", "capa", "cover", "cover_image"],
+    ["capa", "cover", "imagem de capa"],
+  );
+  const videoError = getFieldError(state?.errors, ["videoUrl", "video", "vídeo", "video_url"], ["video", "vídeo", "youtube"]);
+  const galleryError = getFieldError(
+    state?.errors,
+    ["galleryImages", "galeria", "gallery", "gallery_images"],
+    ["galeria", "gallery", "adicionais"],
+  );
+  const generalError = getGeneralFormError(state);
 
   const handleSubmitWithFiles = (event) => {
     event.preventDefault();
+    setSuccessMessage("");
     const formData = new FormData(event.currentTarget);
     galeriaFotos.forEach((file) => {
       formData.append('galleryImages', file);
@@ -75,111 +89,98 @@ export default function MemoriasCaicaras() {
           </div>
         </div>
 
-        <form ref={formRef} style={styles.card} onSubmit={handleSubmitWithFiles}>
-          <div
-            ref={firstErrorField === "title" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmitWithFiles} noValidate>
+          <div style={styles.inputGroupFull}>
             <label htmlFor="memory-title" style={styles.label}>TÍTULO DA MEMÓRIA / FIGURA HOMENAGEADA</label>
             <input 
               type="text" 
               id="memory-title"
               name="title"
-              defaultValue={state?.values?.title ?? ""}
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
               placeholder="Ex: Histórias do Mestre Pescador..." 
-              style={getFieldStyle(styles.input, titleError)}
+              style={{ ...styles.input, ...getFieldBorderStyle(titleError) }}
               required
             />
-            <FormFieldError error={titleError} />
+            {titleError && <span style={styles.errorText}>{titleError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "content" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="memory-content" style={styles.label}>CONTEÚDO DA MEMÓRIA (TEXTO)</label>
             <textarea
               id="memory-content"
               name="content"
-              defaultValue={state?.values?.content ?? ""}
-              style={getFieldStyle(styles.input, contentError)}
+              value={contentValue}
+              onChange={(e) => setContentValue(e.target.value)}
+              style={{ ...styles.input, ...getFieldBorderStyle(contentError) }}
               required
             />
-            <FormFieldError error={contentError} />
+            {contentError && <span style={styles.errorText}>{contentError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "sexo" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="memory-sexo" style={styles.label}>SEXO</label>
             <select
               id="memory-sexo"
               name="sexo"
-              defaultValue={state?.values?.sexo ?? ""}
-              style={getFieldStyle(styles.input, sexoError)}
+              value={sexoValue}
+              onChange={(e) => setSexoValue(e.target.value)}
+              style={{ ...styles.input, ...getFieldBorderStyle(sexoError) }}
             >
               <option value="">Não informado</option>
               <option value="M">Masculino</option>
               <option value="F">Feminino</option>
             </select>
-            <FormFieldError error={sexoError} />
+            {sexoError && <span style={styles.errorText}>{sexoError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "legendaFoto" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="memory-legenda-foto" style={styles.label}>LEGENDA DA FOTO (OPCIONAL)</label>
             <input
               type="text"
               id="memory-legenda-foto"
               name="legendaFoto"
-              defaultValue={state?.values?.legendaFoto ?? ""}
+              value={legendaFotoValue}
+              onChange={(e) => setLegendaFotoValue(e.target.value)}
               placeholder="Ex: Barra do Juqueriquerê"
-              style={getFieldStyle(styles.input, legendaFotoError)}
+              style={{ ...styles.input, ...getFieldBorderStyle(legendaFotoError) }}
             />
-            <FormFieldError error={legendaFotoError} />
+            {legendaFotoError && <span style={styles.errorText}>{legendaFotoError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "textoSecundario" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="memory-texto-secundario" style={styles.label}>TEXTO SECUNDÁRIO / CONTINUAÇÃO DA HISTÓRIA (OPCIONAL)</label>
             <textarea
               id="memory-texto-secundario"
               name="textoSecundario"
               rows={5}
-              defaultValue={state?.values?.textoSecundario ?? ""}
-              style={getFieldStyle({ ...styles.input, height: "auto", resize: "vertical" }, textoSecundarioError)}
+              value={textoSecundarioValue}
+              onChange={(e) => setTextoSecundarioValue(e.target.value)}
+              style={{ ...styles.input, height: "auto", resize: "vertical", ...getFieldBorderStyle(textoSecundarioError) }}
             />
-            <FormFieldError error={textoSecundarioError} />
+            {textoSecundarioError && <span style={styles.errorText}>{textoSecundarioError}</span>}
           </div>
 
           <div style={styles.row}>
 
-            <div
-              ref={firstErrorField === "coverImage" ? firstErrorRef : null}
-              style={styles.inputGroupHalf}
-            >
-              {isMounted ? (
-                <CapaUpload
-                  key={`memory-cover-${uploadKey}`}
-                  label="IMAGEM DE CAPA" 
-                  error={coverImageError}
-                />
-              ) : (
-                <div
-                  ref={firstErrorField === "videoUrl" ? firstErrorRef : null}
-                  style={styles.inputGroupHalf}
-                >
-                  <span style={styles.label}>IMAGEM DE CAPA</span>
-                  <div style={styles.loadingContainer}>
-                    <span style={styles.loadingText}>Carregando...</span>
+            <div style={styles.inputGroupHalf}>
+              <div style={getUploadWrapperStyle(coverError)}>
+                {isMounted ? (
+                  <CapaUpload 
+                    key={`capa-${uploadKey}`}
+                    label="IMAGEM DE CAPA" 
+                    name="coverImage"
+                  />
+                ) : (
+                  <div style={styles.inputGroupHalf}>
+                    <span style={styles.label}>IMAGEM DE CAPA</span>
+                    <div style={styles.loadingContainer}>
+                      <span style={styles.loadingText}>Carregando...</span>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+              {coverError && <span style={styles.errorText}>{coverError}</span>}
             </div>
 
             <div style={styles.inputGroupHalf}>
@@ -188,32 +189,30 @@ export default function MemoriasCaicaras() {
                 type="text" 
                 id="memory-video"
                 name="videoUrl"
-                defaultValue={state?.values?.videoUrl ?? ""}
+                value={videoUrlValue}
+                onChange={(e) => setVideoUrlValue(e.target.value)}
                 placeholder="insira aqui seu link do youtube" 
-                style={getFieldStyle(styles.input, videoUrlError)}
+                style={{ ...styles.input, ...getFieldBorderStyle(videoError) }}
               />
-              <FormFieldError error={videoUrlError} />
+              {videoError && <span style={styles.errorText}>{videoError}</span>}
             </div>
           </div>
 
-          <div
-            ref={firstErrorField === "galleryImages" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
-            <GaleriaUpload
-              key={`memory-gallery-${uploadKey}`}
-              label="IMAGENS ADICIONAIS (GALERIA DA MEMÓRIA)"
-              titulo="CLIQUE PARA SELECIONAR FOTOS ADICIONAIS"
-              onChange={setGaleriaFotos}
-              error={galleryImagesError}
-            />
+          <div style={styles.inputGroupFull}>
+            <div style={getUploadWrapperStyle(galleryError)}>
+              <GaleriaUpload 
+                key={`galeria-${uploadKey}`}
+                label="IMAGENS ADICIONAIS (GALERIA DA MEMÓRIA)"
+                titulo="CLIQUE PARA SELECIONAR FOTOS ADICIONAIS"
+                onChange={setGaleriaFotos}
+              />
+            </div>
+            {galleryError && <span style={styles.errorText}>{galleryError}</span>}
           </div>
 
-          {state && (
-            <div ref={errorAlertRef}>
-              <FormFeedback state={state} />
-            </div>
-          )}
+          {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+          {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
+
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
           </button>
@@ -306,7 +305,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -340,8 +339,9 @@ const styles = {
     fontSize: "14px",
     fontFamily: "inherit",
   },
+  ...adminFeedbackStyles,
   submitButton: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#085747",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",

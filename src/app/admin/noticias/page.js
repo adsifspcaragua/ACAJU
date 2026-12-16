@@ -6,20 +6,18 @@ import GaleriaUpload from "@/components/GaleriaUpload";
 import CapaUpload from "@/components/CapaUpload";
 import { postNewsActions } from "@/actions/admActions";
 import "@/app/admin/page.admin.css";
-import FormFeedback, {
-  FormFieldError,
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
   getFieldError,
-  getFieldStyle,
-  getFirstFieldError,
-} from "@/components/FormFeedback";
-import { mostrarToastSucesso } from "@/components/ToastSucesso";
+  getUploadWrapperStyle,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function PublicarNoticia() {
   const [state, formAction, isPending] = useActionState(postNewsActions, null);
 
   const formRef = useRef(null);
-  const errorAlertRef = useRef(null);
-  const firstErrorRef = useRef(null);
   const [titleValue, setTitleValue] = useState("");
   const [editorContent, setEditorContent] = useState("");
   const [videoUrlValue, setVideoUrlValue] = useState("");
@@ -27,43 +25,66 @@ export default function PublicarNoticia() {
   const [solicitarAnalise, setSolicitarAnalise] = useState(false);
   const [uploadKey, setUploadKey] = useState(0);
   const [isMounted, setIsMounted] = useState(false);
-  const fieldOrder = ["title", "content", "coverImage", "videoUrl", "galleryImages"];
-  const firstErrorField = getFirstFieldError(state?.errors, fieldOrder);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (state?.success) return;
-    if (!state?.error && !state?.message && !state?.errors) return;
-    (firstErrorRef.current ?? errorAlertRef.current)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [state?.error, state?.errors, state?.message, state?.success]);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Notícia publicada com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setTitleValue("");
+      setEditorContent("");
+      setVideoUrlValue("");
+      setGaleriaFotos([]);
+      setSolicitarAnalise(false);
+      setUploadKey((prev) => prev + 1);
+    },
+  );
 
-  useEffect(() => {
-    if (!state?.success) return;
-
-    formRef.current?.reset();
-    setTitleValue("");
-    setEditorContent("");
-    setVideoUrlValue("");
-    setGaleriaFotos([]);
-    setSolicitarAnalise(false);
-    setUploadKey((prev) => prev + 1);
-    mostrarToastSucesso(state.message || "Notícia publicada com sucesso!");
-  }, [state]);
-
-  const titleError = getFieldError(state?.errors, "title");
-  const contentError = getFieldError(state?.errors, "content");
-  const coverError = getFieldError(state?.errors, "coverImage");
-  const videoError = getFieldError(state?.errors, "videoUrl");
-  const galleryError = getFieldError(state?.errors, "galleryImages");
+  const titleError = getFieldError(state?.errors, ["title", "titulo"], [
+    "title",
+    "titulo",
+    "título",
+  ]);
+  const contentError = getFieldError(
+    state?.errors,
+    ["content", "conteudo", "conteúdo"],
+    ["content", "conteudo", "conteúdo"]
+  );
+  const coverError =
+    getFieldError(
+      state?.errors,
+      [
+        "coverImage",
+        "capa",
+        "cover",
+        "cover_image",
+        "imagemCapa",
+        "imagem_capa",
+        "image",
+      ],
+      ["capa", "cover", "imagem de capa"]
+    ) ||
+    (!state?.errors && !state?.success && typeof state?.error === "string"
+      ? state.error
+      : "");
+  const videoError = getFieldError(
+    state?.errors,
+    ["videoUrl", "video", "vídeo", "video_url"],
+    ["video", "vídeo", "youtube"]
+  );
+  const galleryError = getFieldError(
+    state?.errors,
+    ["galleryImages", "galeria", "gallery", "gallery_images"],
+    ["galeria", "gallery", "adicionais"]
+  );
 
   const handleSubmitWithFiles = (event) => {
     event.preventDefault();
+    setSuccessMessage("");
     const formData = new FormData(event.currentTarget);
     galeriaFotos.forEach((file) => {
       formData.append("galleryImages", file);
@@ -85,10 +106,7 @@ export default function PublicarNoticia() {
 
         <form ref={formRef} style={styles.card} onSubmit={handleSubmitWithFiles}>
           {/* TÍTULO */}
-          <div
-            ref={firstErrorField === "title" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="title" style={styles.label}>
               TÍTULO DA NOTÍCIA
             </label>
@@ -99,17 +117,17 @@ export default function PublicarNoticia() {
               value={titleValue}
               onChange={(e) => setTitleValue(e.target.value)}
               placeholder="Ex: Resultado do último mutirão..."
-              style={getFieldStyle(styles.input, titleError)}
+              style={{
+                ...styles.input,
+                ...getFieldBorderStyle(titleError),
+              }}
               required
             />
-            <FormFieldError error={titleError} />
+            {titleError && <span style={styles.errorText}>{titleError}</span>}
           </div>
 
           {/* CONTEÚDO PRINCIPAL */}
-          <div
-            ref={firstErrorField === "content" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="content-input" style={styles.label}>
               CONTEÚDO PRINCIPAL
             </label>
@@ -118,8 +136,8 @@ export default function PublicarNoticia() {
               placeholder="Escreva o seu conteudo aqui..."
               value={editorContent}
               onChange={(e) => setEditorContent(e.target.value)}
-              style={getFieldStyle({
-                border: "1px solid #d1d5db",
+              style={{
+                border: `1px solid ${contentError ? "#dc2626" : "#d1d5db"}`,
                 borderRadius: "8px",
                 fontSize: "15px",
                 color: "#374151",
@@ -127,36 +145,34 @@ export default function PublicarNoticia() {
                 padding: "14px",
                 height: "200px",
                 fontFamily: "inherit",
-              }, contentError)}
+              }}
             />
             <input value={editorContent} type="hidden" name="content" />
-            <FormFieldError error={contentError} />
+            {contentError && (
+              <span style={styles.errorText}>{contentError}</span>
+            )}
           </div>
 
           {/* ROW: CAPA E VÍDEO */}
           <div style={styles.row}>
-            <div
-              ref={firstErrorField === "coverImage" ? firstErrorRef : null}
-              style={styles.inputGroupHalf}
-            >
+            <div style={styles.inputGroupHalf}>
+              <div style={getUploadWrapperStyle(coverError)}>
                 {isMounted ? (
                   <CapaUpload
                     key={`capa-${uploadKey}`}
                     label="IMAGEM DE CAPA"
                     name="coverImage"
-                    error={coverError}
                   />
                 ) : (
                   <div style={styles.uploadContainer}>
                     <span style={styles.uploadText}>Carregando...</span>
                   </div>
                 )}
+              </div>
+              {coverError && <span style={styles.errorText}>{coverError}</span>}
             </div>
 
-            <div
-              ref={firstErrorField === "videoUrl" ? firstErrorRef : null}
-              style={styles.inputGroupHalf}
-            >
+            <div style={styles.inputGroupHalf}>
               <label htmlFor="videoUrl" style={styles.label}>
                 VÍDEO (OPCIONAL)
               </label>
@@ -167,24 +183,28 @@ export default function PublicarNoticia() {
                 value={videoUrlValue}
                 onChange={(e) => setVideoUrlValue(e.target.value)}
                 placeholder="insira aqui seu link do youtube"
-                style={getFieldStyle(styles.input, videoError)}
+                style={{
+                  ...styles.input,
+                  ...getFieldBorderStyle(videoError),
+                }}
               />
-              <FormFieldError error={videoError} />
+              {videoError && <span style={styles.errorText}>{videoError}</span>}
             </div>
           </div>
 
           {/* GALERIA DE FOTOS ADICIONAIS */}
-          <div
-            ref={firstErrorField === "galleryImages" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
-            <GaleriaUpload
-              key={`galeria-${uploadKey}`}
-              label="IMAGENS ADICIONAIS (GALERIA DA NOTÍCIA)"
-              titulo="CLIQUE PARA SELECIONAR FOTOS ADICIONAIS"
-              onChange={(files) => setGaleriaFotos(files)}
-              error={galleryError}
-            />
+          <div style={styles.inputGroupFull}>
+            <div style={getUploadWrapperStyle(galleryError)}>
+              <GaleriaUpload
+                key={`galeria-${uploadKey}`}
+                label="IMAGENS ADICIONAIS (GALERIA DA NOTÍCIA)"
+                titulo="CLIQUE PARA SELECIONAR FOTOS ADICIONAIS"
+                onChange={(files) => setGaleriaFotos(files)}
+              />
+            </div>
+            {galleryError && (
+              <span style={styles.errorText}>{galleryError}</span>
+            )}
           </div>
 
           {/* SWITCH DE STATUS */}
@@ -197,7 +217,7 @@ export default function PublicarNoticia() {
               onClick={() => setSolicitarAnalise(!solicitarAnalise)}
               style={{
                 ...styles.switchTrack,
-                backgroundColor: solicitarAnalise ? "#5a0000" : "#e5e7eb",
+                backgroundColor: solicitarAnalise ? "#085747" : "#e5e7eb",
               }}
             >
               <div
@@ -221,11 +241,10 @@ export default function PublicarNoticia() {
             </span>
           </div>
 
-          {state && !state.success && (
-            <div ref={errorAlertRef}>
-              <FormFeedback state={state} />
-            </div>
+          {successMessage && (
+            <div style={styles.successBanner}>{successMessage}</div>
           )}
+
           <button
             type="submit"
             className="admin-submit-btn"
@@ -322,7 +341,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -340,6 +359,7 @@ const styles = {
     outline: "none",
     fontFamily: "inherit",
   },
+  ...adminFeedbackStyles,
   uploadContainer: {
     display: "flex",
     alignItems: "center",
@@ -385,7 +405,7 @@ const styles = {
     fontWeight: "500",
   },
   submitButton: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#085747",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",

@@ -7,16 +7,22 @@ export const getBadgeStyle = (cat) => {
     display: "inline-block",
   };
 
-  const badgeStyles = {
-    Notícia: { backgroundColor: "#fdf2f2", color: "#991b1b" },
-    Mutirão: { backgroundColor: "#fce4e4", color: "#7a0000" },
-    Projeto: { backgroundColor: "#f8dada", color: "#6b0000" },
-    "Memória Caiçara": { backgroundColor: "#fdf2f2", color: "#5a0000" },
-    "Mini-Museu": { backgroundColor: "#fce4e4", color: "#991b1b" },
-    Documentos: { backgroundColor: "#f8dada", color: "#7a0000" },
-  };
-
-  return { ...baseStyle, ...(badgeStyles[cat] ?? { backgroundColor: "#fdf2f2", color: "#991b1b" }) };
+  switch (cat) {
+    case "Notícia":
+      return { ...baseStyle, backgroundColor: "#e0f2fe", color: "#0369a1" };
+    case "Mutirão":
+      return { ...baseStyle, backgroundColor: "#dcfce7", color: "#15803d" };
+    case "Projeto":
+      return { ...baseStyle, backgroundColor: "#f3e8ff", color: "#7e22ce" };
+    case "Memória Caiçara":
+      return { ...baseStyle, backgroundColor: "#fae8ff", color: "#a21caf" };
+    case "Mini-Museu":
+      return { ...baseStyle, backgroundColor: "#ffedd5", color: "#c2410c" };
+    case "Documentos":
+      return { ...baseStyle, backgroundColor: "#f1f5f9", color: "#475569" };
+    default:
+      return { ...baseStyle, backgroundColor: "#f3f4f6", color: "#374151" };
+  }
 };
 
 export const styles = {
@@ -107,14 +113,14 @@ export const styles = {
     flexShrink: 0,
   },
   tabActive: {
-    background: "#991b1b",
+    background: "#f97316",
     border: "none",
     color: "#ffffff",
     fontWeight: "600",
     padding: "8px 14px",
     cursor: "pointer",
     borderRadius: "8px",
-    boxShadow: "0 4px 12px rgba(153, 27, 27, 0.3)",
+    boxShadow: "0 4px 12px rgba(249, 115, 22, 0.3)",
     fontSize: "13px",
     flexShrink: 0,
   },
@@ -133,9 +139,9 @@ export const styles = {
     maxWidth: "1200px",
     margin: "0 0 12px",
     padding: "12px 16px",
-    borderLeft: "4px solid #991b1b",
-    backgroundColor: "#fdf2f2",
-    color: "#991b1b",
+    borderLeft: "4px solid #b91c1c",
+    backgroundColor: "#fef2f2",
+    color: "#7f1d1d",
     boxSizing: "border-box",
   },
   warningMessage: {
@@ -211,7 +217,7 @@ export const styles = {
     width: "34px",
     height: "34px",
     backgroundColor: "#f1f5f9",
-    color: "#6b0000",
+    color: "#175d52",
     border: "none",
     borderRadius: "8px",
     cursor: "pointer",
@@ -222,8 +228,8 @@ export const styles = {
     justifyContent: "center",
     width: "34px",
     height: "34px",
-    backgroundColor: "#fdf2f2",
-    color: "#991b1b",
+    backgroundColor: "#fef2f2",
+    color: "#ef4444",
     border: "none",
     borderRadius: "8px",
     cursor: "pointer",

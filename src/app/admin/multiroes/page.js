@@ -1,60 +1,74 @@
 "use client";
 
-import { startTransition, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import '@/app/admin/page.admin.css';
 import CapaUpload from "@/components/CapaUpload";
-import FormFeedback, {
-  FormFieldError,
-  getFieldError,
-  getFieldStyle,
-  getFirstFieldError,
-} from "@/components/FormFeedback";
-
-import { useActionState } from 'react';
 import { postMutiraoAction } from '@/actions/admActions';
-import { mostrarToastSucesso } from '@/components/ToastSucesso';
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  getUploadWrapperStyle,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 export default function GerenciarMultiroes() {
   const [state, formAction, isPending] = useActionState(postMutiraoAction, null);
 
-  const [isMounted, setIsMounted] = useState(false);
-  const [uploadKey, setUploadKey] = useState(0);
   const formRef = useRef(null);
-  const errorAlertRef = useRef(null);
-  const firstErrorRef = useRef(null);
-  const fieldOrder = ["name", "type", "date", "time", "location", "environment", "coverImage", "description"];
-  const firstErrorField = getFirstFieldError(state?.errors, fieldOrder);
-  const nameError = getFieldError(state?.errors, "name");
-  const typeError = getFieldError(state?.errors, "type");
-  const dateError = getFieldError(state?.errors, "date");
-  const timeError = getFieldError(state?.errors, "time");
-  const locationError = getFieldError(state?.errors, "location");
-  const environmentError = getFieldError(state?.errors, "environment");
-  const coverImageError = getFieldError(state?.errors, "coverImage");
-  const descriptionError = getFieldError(state?.errors, "description");
+  const [nameValue, setNameValue] = useState("");
+  const [typeValue, setTypeValue] = useState("");
+  const [dateValue, setDateValue] = useState("");
+  const [timeValue, setTimeValue] = useState("");
+  const [locationValue, setLocationValue] = useState("");
+  const [environmentValue, setEnvironmentValue] = useState("");
+  const [descriptionValue, setDescriptionValue] = useState("");
+  const [uploadKey, setUploadKey] = useState(0);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (!state?.success) return;
-    formRef.current?.reset();
-    setUploadKey((current) => current + 1);
-    mostrarToastSucesso(state.message || "Mutirão publicado com sucesso!");
-  }, [state]);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Mutirão publicado com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setNameValue("");
+      setTypeValue("");
+      setDateValue("");
+      setTimeValue("");
+      setLocationValue("");
+      setEnvironmentValue("");
+      setDescriptionValue("");
+      setUploadKey((prev) => prev + 1);
+    },
+  );
 
-  useEffect(() => {
-    if (!state?.error && !state?.message && !state?.errors) return;
-    (firstErrorRef.current ?? errorAlertRef.current)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [state?.error, state?.errors, state?.message]);
+  const nameError = getFieldError(state?.errors, ["name", "nome"], ["name", "nome"]);
+  const typeError = getFieldError(state?.errors, ["type", "tipo"], ["type", "tipo"]);
+  const dateError = getFieldError(state?.errors, ["date", "data"], ["date", "data"]);
+  const timeError = getFieldError(state?.errors, ["time", "horario", "horário"], ["time", "horario", "horário"]);
+  const locationError = getFieldError(state?.errors, ["location", "local"], ["location", "local"]);
+  const environmentError = getFieldError(state?.errors, ["environment", "ambiente"], ["environment", "ambiente"]);
+  const coverError = getFieldError(
+    state?.errors,
+    ["coverImage", "capa", "cover", "cover_image"],
+    ["capa", "cover", "imagem de capa"],
+  );
+  const descriptionError = getFieldError(
+    state?.errors,
+    ["description", "descricao", "descrição"],
+    ["description", "descricao", "descrição"],
+  );
+  const generalError = getGeneralFormError(state);
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    setSuccessMessage("");
     startTransition(() => formAction(new FormData(event.currentTarget)));
   };
 
@@ -71,33 +85,31 @@ export default function GerenciarMultiroes() {
           </div>
         </div>
 
-        <form ref={formRef} style={styles.card} onSubmit={handleSubmit}>
-          <div
-            ref={firstErrorField === "name" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+        <form ref={formRef} style={styles.card} onSubmit={handleSubmit} noValidate>
+          <div style={styles.inputGroupFull}>
             <label htmlFor="mutirao-name" style={styles.label}>NOME DO MUTIRÃO</label>
             <input
               type="text"
               id="mutirao-name"
               name="name"
+              value={nameValue}
+              onChange={(e) => setNameValue(e.target.value)}
               placeholder="Ex: Limpeza da Foz do Rio Juqueriquerê 2026"
-              style={getFieldStyle(styles.input, nameError)}
+              style={{ ...styles.input, ...getFieldBorderStyle(nameError) }}
               required
             />
-            <FormFieldError error={nameError} />
+            {nameError && <span style={styles.errorText}>{nameError}</span>}
           </div>
 
           <div style={styles.row}>
-            <div
-              ref={firstErrorField === "type" ? firstErrorRef : null}
-              style={styles.inputGroupHalf}
-            >
+            <div style={styles.inputGroupHalf}>
               <label htmlFor="mutirao-type" style={styles.label}>TIPO DE MUTIRÃO</label>
               <select
                 id="mutirao-type"
-                style={getFieldStyle(styles.select, typeError)}
+                style={{ ...styles.select, ...getFieldBorderStyle(typeError) }}
                 name="type"
+                value={typeValue}
+                onChange={(e) => setTypeValue(e.target.value)}
                 required
               >
                 <option value="">Selecione uma opção...</option>
@@ -105,70 +117,63 @@ export default function GerenciarMultiroes() {
                 <option value="plantio">Plantio</option>
                 <option value="outro">Outro</option>
               </select>
-              <FormFieldError error={typeError} />
+              {typeError && <span style={styles.errorText}>{typeError}</span>}
             </div>
 
-            <div
-              ref={firstErrorField === "date" ? firstErrorRef : null}
-              style={styles.inputGroupHalf}
-            >
+            <div style={styles.inputGroupHalf}>
               <label htmlFor="mutirao-date" style={styles.label}>DATA</label>
               <input
                 id="mutirao-date"
                 type="date"
                 name="date"
-                min="2020-01-01"
-                max="2099-12-31"
-                style={getFieldStyle(styles.input, dateError)}
+                value={dateValue}
+                onChange={(e) => setDateValue(e.target.value)}
+                style={{ ...styles.input, ...getFieldBorderStyle(dateError) }}
                 required
               />
-              <FormFieldError error={dateError} />
+              {dateError && <span style={styles.errorText}>{dateError}</span>}
             </div>
           </div>
 
           <div style={styles.row}>
-          <div
-            ref={firstErrorField === "time" ? firstErrorRef : null}
-            style={styles.inputGroupHalf}
-          >
+            <div style={styles.inputGroupHalf}>
               <label htmlFor="mutirao-time" style={styles.label}>HORÁRIO</label>
               <input
                 id="mutirao-time"
                 type="time"
                 name="time"
-                defaultValue="07:00"
-                style={getFieldStyle(styles.input, timeError)}
+                value={timeValue}
+                onChange={(e) => setTimeValue(e.target.value)}
+                style={{ ...styles.input, ...getFieldBorderStyle(timeError) }}
                 required
               />
-              <FormFieldError error={timeError} />
+              {timeError && <span style={styles.errorText}>{timeError}</span>}
             </div>
 
-            <div
-              ref={firstErrorField === "location" ? firstErrorRef : null}
-              style={styles.inputGroupHalf}
-            >
+            <div style={styles.inputGroupHalf}>
               <label htmlFor="mutirao-location" style={styles.label}>LOCAL</label>
               <input
                 id="mutirao-location"
                 type="text"
                 name="location"
+                value={locationValue}
+                onChange={(e) => setLocationValue(e.target.value)}
                 placeholder="Ex: Praia das Palmeiras ou Sede..."
-                style={getFieldStyle(styles.input, locationError)}
+                style={{ ...styles.input, ...getFieldBorderStyle(locationError) }}
                 required
               />
-              <FormFieldError error={locationError} />
+              {locationError && <span style={styles.errorText}>{locationError}</span>}
             </div>
           </div>
 
-          <div
-            ref={firstErrorField === "environment" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="mutirao-environment" style={styles.label}>AMBIENTE DO LOCAL</label>
             <select
               id="mutirao-environment"
-              style={getFieldStyle(styles.select, environmentError)}
+              style={{ ...styles.select, ...getFieldBorderStyle(environmentError) }}
               name="environment"
+              value={environmentValue}
+              onChange={(e) => setEnvironmentValue(e.target.value)}
               required
             >
               <option value="">Selecione uma opção...</option>
@@ -178,48 +183,45 @@ export default function GerenciarMultiroes() {
               <option value="restinga">Restinga</option>
               <option value="urbano">Urbano</option>
             </select>
-            <FormFieldError error={environmentError} />
+            {environmentError && <span style={styles.errorText}>{environmentError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "coverImage" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
-            {isMounted ? (
-              <CapaUpload
-                key={`mutirao-cover-${uploadKey}`}
-                label="IMAGEM DE CAPA DO MUTIRÃO"
-                error={coverImageError}
-              />
-            ) : (
-              <div style={styles.inputGroupFull}>
-                <span style={styles.label}>IMAGEM DE CAPA DO MUTIRÃO</span>
-                <div style={styles.loadingContainer}>
-                  <span style={styles.loadingText}>Carregando...</span>
+          <div style={styles.inputGroupFull}>
+            <div style={getUploadWrapperStyle(coverError)}>
+              {isMounted ? (
+                <CapaUpload
+                  key={`capa-${uploadKey}`}
+                  label="IMAGEM DE CAPA DO MUTIRÃO"
+                  name="coverImage"
+                />
+              ) : (
+                <div style={styles.inputGroupFull}>
+                  <span style={styles.label}>IMAGEM DE CAPA DO MUTIRÃO</span>
+                  <div style={styles.loadingContainer}>
+                    <span style={styles.loadingText}>Carregando...</span>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+            {coverError && <span style={styles.errorText}>{coverError}</span>}
           </div>
 
-          <div
-            ref={firstErrorField === "description" ? firstErrorRef : null}
-            style={styles.inputGroupFull}
-          >
+          <div style={styles.inputGroupFull}>
             <label htmlFor="mutirao-description" style={styles.label}>DESCRIÇÃO CURTA</label>
             <textarea
               id="mutirao-description"
               name="description"
-              style={getFieldStyle(styles.input, descriptionError)}
+              value={descriptionValue}
+              onChange={(e) => setDescriptionValue(e.target.value)}
+              style={{ ...styles.input, ...getFieldBorderStyle(descriptionError) }}
               required
             />
-            <FormFieldError error={descriptionError} />
+            {descriptionError && <span style={styles.errorText}>{descriptionError}</span>}
           </div>
 
-          {state && (
-            <div ref={errorAlertRef}>
-              <FormFeedback state={state} />
-            </div>
-          )}
+          {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+          {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
+
           <button type="submit" className="admin-submit-btn" disabled={isPending}>
             {isPending ? "Publicando..." : "Publicar"}
           </button>
@@ -312,7 +314,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -358,8 +360,9 @@ const styles = {
     fontSize: "14px",
     fontFamily: "inherit",
   },
+  ...adminFeedbackStyles,
   submitButton: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#085747",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",

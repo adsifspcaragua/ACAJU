@@ -1,5 +1,5 @@
 .sideBar {
-  background-color: #540000;
+  background-color: #012b26;
   width: 300px;
   height: 100vh; /* Trava a altura na tela */
   flex-shrink: 0; /* Impede a barra de encolher e sobrepor o formulário */
@@ -46,7 +46,7 @@
 }
 
 .h4 {
-  color: #fca5a5;
+  color: #4ade80;
   font-size: 12px;
   font-weight: bold;
   letter-spacing: 1px;
@@ -81,8 +81,8 @@
 }
 
 .link:hover {
-  background-color: #fdf2f2 !important;
-  color: #991b1b !important;
+  background-color: #024039 !important;
+  color: #4ade80 !important;
 }
 
 .logoutLink {
@@ -101,12 +101,12 @@
 }
 
 .logoutLink:hover {
-  background-color: #fdf2f2;
-  color: #991b1b;
+  background-color: rgba(252, 165, 165, 0.1);
+  color: #ef4444;
 }
 
 .badge {
-  background-color: #991b1b;
+  background-color: #ef4444;
   color: #ffffff;
   font-size: 12px;
   font-weight: bold;
@@ -146,7 +146,7 @@
     height: 42px;
     border: 0;
     border-radius: 8px;
-    background: #540000;
+    background: #012b26;
     color: #ffffff;
     font-size: 24px;
     line-height: 1;

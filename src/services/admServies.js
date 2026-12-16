@@ -35,7 +35,7 @@ export async function getAdminPublications() {
             category: 'Projeto',
             query: () => prisma.project.findMany({
                 where: { status: 'APPROVED' },
-                select: { id: true, title: true, coordinator: true, objective: true, bodyContent: true, videoUrl: true, coverImage: true, images: { select: { url: true } }, createdAt: true, ADM: { select: { name: true } } },
+                select: { id: true, title: true, coordinator: true, objective: true, bodyContent: true, videoUrl: true, pdfUrl: true, coverImage: true, images: { select: { url: true } }, createdAt: true, ADM: { select: { name: true } } },
             }),
             getTitle: (record) => record.title,
             getContent: (record) => record.bodyContent,

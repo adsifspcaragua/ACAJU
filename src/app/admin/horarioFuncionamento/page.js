@@ -1,15 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
 import '@/app/admin/page.admin.css';
 import FormFeedback from '@/components/FormFeedback';
 import { getOperatingHoursAction, saveOperatingHoursAction } from '@/actions/admActions';
-import { mostrarToastSucesso } from '@/components/ToastSucesso';
 
 export default function HorarioFuncionamento() {
   const [state, formAction, isPending] = useActionState(saveOperatingHoursAction, null);
-  const errorAlertRef = useRef(null);
   const [hours, setHours] = useState({
     currentStatus: 'ABERTO',
     openingTime: '08:00',
@@ -18,19 +16,6 @@ export default function HorarioFuncionamento() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-
-  useEffect(() => {
-    if (!state?.error) return;
-    errorAlertRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [state?.error]);
-
-  useEffect(() => {
-    if (!state?.success) return;
-    mostrarToastSucesso(state.message || "Horário de funcionamento salvo.");
-  }, [state]);
 
   useEffect(() => {
     let isActive = true;
@@ -66,6 +51,13 @@ export default function HorarioFuncionamento() {
         </div>
 
         <form style={styles.card} action={formAction}>
+          {state?.success ? (
+            <output style={styles.successMessage}>{state.message}</output>
+          ) : (
+            <FormFeedback state={state} />
+          )}
+          {loadError && <p role="alert" style={styles.errorMessage}>{loadError}</p>}
+
           <div style={styles.inputGroupFull}>
             <label htmlFor="operating-status" style={styles.label}>STATUS ATUAL</label>
             <select 
@@ -122,12 +114,6 @@ export default function HorarioFuncionamento() {
             />
           </div>
 
-          {loadError && <p role="alert" style={styles.errorMessage}>{loadError}</p>}
-          {state && !state.success && (
-            <div ref={errorAlertRef}>
-              <FormFeedback state={state} />
-            </div>
-          )}
           <button type="submit" style={styles.submitButton} disabled={isPending || isLoading}>
             {isPending ? 'Salvando...' : 'Salvar horário'}
           </button>
@@ -220,7 +206,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -265,7 +251,7 @@ const styles = {
     fontFamily: "inherit",
   },
   submitButton: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#085747",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",
@@ -280,9 +266,17 @@ const styles = {
   errorMessage: {
     margin: 0,
     padding: "12px 16px",
-    borderLeft: "4px solid #991b1b",
-    backgroundColor: "#fdf2f2",
-    color: "#991b1b",
+    borderLeft: "4px solid #b91c1c",
+    backgroundColor: "#fef2f2",
+    color: "#7f1d1d",
+    fontSize: "14px",
+  },
+  successMessage: {
+    margin: 0,
+    padding: "12px 16px",
+    borderLeft: "4px solid #15803d",
+    backgroundColor: "#f0fdf4",
+    color: "#166534",
     fontSize: "14px",
   },
 };

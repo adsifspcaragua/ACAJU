@@ -1,13 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import SideBarAdmin from "../../../components/SideBarAdmin";
+import PasswordInput from "../../../components/PasswordInput";
 import PasswordRequirements from "../../../components/PasswordRequirements";
 import { isStrongPassword } from "@/schemas/authSchema";
 import '@/app/admin/page.admin.css';
-import { deleteAdminAccountAction, getTeamMembersAction, registerAction } from '@/actions/auth';
-import ConfirmacaoExclusao from '@/components/ConfirmacaoExclusao';
-import { mostrarToastSucesso } from '@/components/ToastSucesso';
+import { getTeamMembersAction, registerAction } from '@/actions/auth';
+import {
+  adminFeedbackStyles,
+  getFieldBorderStyle,
+  getFieldError,
+  getGeneralFormError,
+  useAutoDismissSuccess,
+} from "@/lib/adminFormUtils";
 
 function formatLastAccess(value) {
   if (!value) return 'Nunca acessou';
@@ -20,23 +26,30 @@ function formatLastAccess(value) {
 
 export default function GestaoUsuarios() {
   const [state, formAction, isPending] = useActionState(registerAction, null);
-  const errorAlertRef = useRef(null);
+  const formRef = useRef(null);
   const [usuarios, setUsuarios] = useState([]);
   const [isLoadingMembers, setIsLoadingMembers] = useState(true);
   const [membersError, setMembersError] = useState('');
-  const [deleteError, setDeleteError] = useState('');
-  const [currentAdminId, setCurrentAdminId] = useState(null);
-  const [adminToDelete, setAdminToDelete] = useState(null);
-  const [isDeleting, startDeleteTransition] = useTransition();
+  const [nameValue, setNameValue] = useState('');
+  const [emailValue, setEmailValue] = useState('');
   const [password, setPassword] = useState('');
+  const [passTouched, setPassTouched] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [passwordResetTrigger, setPasswordResetTrigger] = useState(0);
 
-  useEffect(() => {
-    if (!state?.message || state?.success) return;
-    errorAlertRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [state?.message, state?.success]);
+  const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
+    state,
+    "Administrador cadastrado com sucesso!",
+    () => {
+      formRef.current?.reset();
+      setNameValue('');
+      setEmailValue('');
+      setPassword('');
+      setPassTouched(false);
+      setSubmitAttempted(false);
+      setPasswordResetTrigger((prev) => prev + 1);
+    },
+  );
 
   useEffect(() => {
     let isActive = true;
@@ -45,7 +58,6 @@ export default function GestaoUsuarios() {
       .then((result) => {
         if (!isActive) return;
         setUsuarios(result.members);
-        setCurrentAdminId(result.currentAdminId);
         setMembersError(result.error ?? '');
       })
       .catch(() => {
@@ -59,38 +71,6 @@ export default function GestaoUsuarios() {
       isActive = false;
     };
   }, []);
-
-  const handleDeleteAdmin = (user) => {
-    setDeleteError('');
-    if (user.id === currentAdminId) {
-      setDeleteError('Não é possível excluir sua própria conta enquanto ela está ativa.');
-      return;
-    }
-
-    setAdminToDelete(user);
-  };
-
-  const confirmDeleteAdmin = () => {
-    if (!adminToDelete) return;
-    startDeleteTransition(async () => {
-      try {
-        const result = await deleteAdminAccountAction(adminToDelete.id);
-        if (!result.success) {
-          setDeleteError(result.error);
-          return;
-        }
-
-        setUsuarios((currentMembers) =>
-          currentMembers.filter((member) => member.id !== adminToDelete.id),
-        );
-        setAdminToDelete(null);
-        mostrarToastSucesso("Administrador excluído com sucesso.");
-      } catch (error) {
-        console.error('Falha ao excluir administrador:', error);
-        setDeleteError('Não foi possível excluir o administrador. Tente novamente.');
-      }
-    });
-  };
 
   useEffect(() => {
     if (!state?.member) return;
@@ -106,11 +86,22 @@ export default function GestaoUsuarios() {
     });
   }, [state]);
 
-  useEffect(() => {
-    if (state?.success) {
-      mostrarToastSucesso(state.message || "Administrador cadastrado com sucesso!");
-    }
-  }, [state]);
+  const nameError = getFieldError(state?.errors, ["name", "nome"], ["name", "nome"]);
+  const emailError = getFieldError(state?.errors, ["email", "e-mail"], ["email", "e-mail"]);
+  const passError = !isStrongPassword(password)
+    ? (passTouched || submitAttempted || Boolean(state?.errors?.pass)
+        ? "Senha insuficiente. Preencha todos os requisitos acima."
+        : "")
+    : "";
+  const generalError = getGeneralFormError(state);
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    setSuccessMessage("");
+    setSubmitAttempted(true);
+    setPasswordResetTrigger((prev) => prev + 1);
+    startTransition(() => formAction(new FormData(event.currentTarget)));
+  };
 
   return (
     <div style={styles.container}>
@@ -125,13 +116,9 @@ export default function GestaoUsuarios() {
           </div>
         </div>
 
-        {deleteError && !adminToDelete && (
-          <p role="alert" style={styles.errorMessage}>{deleteError}</p>
-        )}
-
         <div style={styles.cardsWrapper}>
           
-          <form action={formAction} style={styles.card}>
+          <form ref={formRef} onSubmit={handleSubmit} style={styles.card} noValidate>
 
             <h2 style={styles.cardTitle}>Novo Usuário</h2>
 
@@ -142,11 +129,13 @@ export default function GestaoUsuarios() {
                   id="admin-name"
                   type="text"
                   name="name"
+                  value={nameValue}
+                  onChange={(event) => setNameValue(event.target.value)}
                   placeholder="Ex: Ana Julia Santana"
-                  style={styles.input}
+                  style={{ ...styles.input, ...getFieldBorderStyle(nameError) }}
                   required
                 />
-                {state?.errors?.name && <span style={styles.fieldError}>{state.errors.name[0]}</span>}
+                {nameError && <span style={styles.errorText}>{nameError}</span>}
               </div>
 
               <div style={styles.inputGroupHalf}>
@@ -155,42 +144,41 @@ export default function GestaoUsuarios() {
                   id="admin-email"
                   type="email"
                   name="email"
+                  value={emailValue}
+                  onChange={(event) => setEmailValue(event.target.value)}
                   placeholder="Ex: anajulia@email.com"
-                  style={styles.input}
+                  style={{ ...styles.input, ...getFieldBorderStyle(emailError) }}
                   required
                 />
-                {state?.errors?.email && <span style={styles.fieldError}>{state.errors.email[0]}</span>}
+                {emailError && <span style={styles.errorText}>{emailError}</span>}
               </div>
             </div>
 
             <div style={styles.row}>
               <div style={styles.inputGroupHalf}>
                 <label htmlFor="admin-pass" style={styles.label}>SENHA PROVISÓRIA</label>
-                <input
+                <PasswordInput
                   id="admin-pass"
-                  type="password"
                   name="pass"
                   placeholder="Digite uma senha inicial..."
-                  style={styles.input}
+                  style={{ ...styles.input, ...getFieldBorderStyle(passError) }}
                   required
                   value={password}
+                  resetTrigger={passwordResetTrigger}
                   onChange={(event) => setPassword(event.target.value)}
+                  onBlur={() => {
+                    if (password.length > 0) setPassTouched(true);
+                  }}
                 />
                 <PasswordRequirements password={password} />
-                {state?.errors?.pass && <span style={styles.fieldError}>{state.errors.pass[0]}</span>}
+                {passError && <span style={styles.errorText}>{passError}</span>}
               </div>
             </div>
 
-            {state?.message && !state.success && (
-              <p
-                ref={errorAlertRef}
-                role="alert"
-                style={styles.errorMessage}
-              >
-                {state.message}
-              </p>
-            )}
-            <button type="submit" disabled={isPending || !isStrongPassword(password)} style={styles.submitButton}>
+            {generalError && <div role="alert" style={styles.errorBanner}>{generalError}</div>}
+            {successMessage && <div style={styles.successBanner}>{successMessage}</div>}
+
+            <button type="submit" disabled={isPending} style={styles.submitButton}>
               {isPending ? 'Cadastrando...' : 'Cadastrar'}
             </button>
 
@@ -199,6 +187,7 @@ export default function GestaoUsuarios() {
           <div style={styles.card}>
             <h2 style={styles.tableCardTitle}>MEMBROS DA EQUIPE</h2>
             {membersError && <p role="alert" style={styles.errorMessage}>{membersError}</p>}
+
             <div style={styles.tableContainer}>
               <table style={styles.table}>
                 <thead>
@@ -206,35 +195,18 @@ export default function GestaoUsuarios() {
                     <th style={{...styles.th, textAlign: "left"}}>NOME</th>
                     <th style={{...styles.th, textAlign: "center"}}>ÚLTIMO ACESSO</th>
                     <th style={{...styles.th, textAlign: "center"}}>PUBLICAÇÕES</th>
-                    <th style={{...styles.th, textAlign: "center"}}>AÇÕES</th>
                   </tr>
                 </thead>
                 <tbody>
                   {isLoadingMembers ? (
-                    <tr><td colSpan={4} style={styles.tdAccess}>Carregando equipe...</td></tr>
+                    <tr><td colSpan={3} style={styles.tdAccess}>Carregando equipe...</td></tr>
                   ) : membersError ? null : usuarios.length === 0 ? (
-                    <tr><td colSpan={4} style={styles.tdAccess}>Nenhum administrador cadastrado.</td></tr>
+                    <tr><td colSpan={3} style={styles.tdAccess}>Nenhum administrador cadastrado.</td></tr>
                   ) : usuarios.map((user) => (
                     <tr key={user.id} style={styles.tableBodyRow}>
                       <td style={styles.tdName}>{user.name}</td>
                       <td style={styles.tdAccess}>{formatLastAccess(user.lastAccess)}</td>
                       <td style={styles.tdPublications}>{user.totalPublications}</td>
-                      <td style={styles.tdActions}>
-                        {user.id === currentAdminId ? (
-                          <span title="Sua própria conta ativa não pode ser excluída.">
-                            Conta ativa
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAdmin(user)}
-                            disabled={isDeleting}
-                            style={styles.deleteButton}
-                          >
-                            {isDeleting ? 'Excluindo...' : 'Excluir'}
-                          </button>
-                        )}
-                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -245,20 +217,6 @@ export default function GestaoUsuarios() {
         </div>
 
       </main>
-      <ConfirmacaoExclusao
-        isOpen={Boolean(adminToDelete)}
-        title="Excluir administrador?"
-        message={adminToDelete
-          ? `Excluir a conta de ${adminToDelete.name}? As publicações serão mantidas, mas deixarão de estar associadas a este administrador.`
-          : ""}
-        error={deleteError}
-        isPending={isDeleting}
-        onCancel={() => {
-          setAdminToDelete(null);
-          setDeleteError('');
-        }}
-        onConfirm={confirmDeleteAdmin}
-      />
     </div>
   );
 }
@@ -333,28 +291,35 @@ const styles = {
   },
   cardTitle: {
     margin: "0 0 10px 0",
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "18px",
     fontWeight: "bold",
     alignSelf: "center",
     letterSpacing: "0.5px",
     textTransform: "uppercase",
   },
+  successMessage: {
+    margin: 0,
+    color: "#166534",
+    textAlign: "center",
+    fontSize: "14px",
+  },
   errorMessage: {
     margin: 0,
     padding: "12px 16px",
-    borderLeft: "4px solid #991b1b",
-    backgroundColor: "#fdf2f2",
-    color: "#991b1b",
+    borderLeft: "4px solid #b91c1c",
+    backgroundColor: "#fef2f2",
+    color: "#7f1d1d",
     fontSize: "14px",
   },
   fieldError: {
-    color: "#991b1b",
+    color: "#b91c1c",
     fontSize: "12px",
   },
+  ...adminFeedbackStyles,
   tableCardTitle: {
     margin: 0,
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "16px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -374,7 +339,7 @@ const styles = {
     boxSizing: "border-box",
   },
   label: {
-    color: "#6b0000",
+    color: "#0c3110",
     fontSize: "13px",
     fontWeight: "bold",
     letterSpacing: "0.5px",
@@ -393,7 +358,7 @@ const styles = {
     fontFamily: "inherit",
   },
   submitButton: {
-    backgroundColor: "#5a0000",
+    backgroundColor: "#085747",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",
@@ -446,24 +411,8 @@ const styles = {
     padding: "16px",
     textAlign: "center",
   },
-  tdActions: {
-    padding: "12px 16px",
-    textAlign: "center",
-    color: "#6b7280",
-    fontSize: "13px",
-    whiteSpace: "nowrap",
-  },
-  deleteButton: {
-    border: "1px solid #991b1b",
-    borderRadius: "6px",
-    padding: "8px 12px",
-    backgroundColor: "#fff",
-    color: "#991b1b",
-    fontWeight: "600",
-    cursor: "pointer",
-  },
   linkPublications: {
-    color: "#6b0000",
+    color: "#4f46e5",
     fontSize: "14px",
     fontWeight: "600",
     textDecoration: "none",
