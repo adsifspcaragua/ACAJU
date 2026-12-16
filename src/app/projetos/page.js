@@ -25,13 +25,11 @@ function resolveExternalUrl(rawUrl) {
       return null;
     }
 
-    // Converte links do Google Drive no formato /file/d/<ID>/view para /preview
     const driveFileMatch = parsed.pathname.match(/\/file\/d\/([^/]+)/);
     if (parsed.hostname.includes("drive.google.com") && driveFileMatch?.[1]) {
       return `https://drive.google.com/file/d/${driveFileMatch[1]}/preview`;
     }
 
-    // Converte links do Google Drive no formato /open?id=<ID> para visualização/download
     const driveId = parsed.searchParams.get("id");
     if (parsed.hostname.includes("drive.google.com") && driveId) {
       return `https://drive.google.com/uc?export=download&id=${driveId}`;

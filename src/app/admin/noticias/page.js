@@ -158,7 +158,7 @@ export default function PublicarNoticia() {
               style={styles.inputGroupHalf}
             >
               <label htmlFor="videoUrl" style={styles.label}>
-                VÍDEO
+                VÍDEO (OPCIONAL)
               </label>
               <input
                 type="text"
