@@ -172,6 +172,7 @@ export default function GerenciarPublicacoesClient({ initialPublications, warnin
         onUpdated={handleUpdated}
       />
       <DeletePublicationDialog
+        key={deletingItem?.id ?? "delete-publication-dialog"}
         publication={deletingItem}
         onClose={() => setDeletingItem(null)}
         onError={setActionError}
