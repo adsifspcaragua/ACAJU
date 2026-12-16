@@ -89,8 +89,8 @@ model News {
   videoUrl   String?
   status     Status  @default(APPROVED)
 
-  adminId String
-  ADM     ADM    @relation(fields: [adminId], references: [id])
+  adminId String?
+  ADM     ADM?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -126,8 +126,8 @@ model Mutirao {
   description String      @db.Text
   createdAt   DateTime    @default(now())
 
-  adminId String
-  ADM     ADM    @relation(fields: [adminId], references: [id])
+  adminId String?
+  ADM     ADM?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   @@map("mutirao")
 }
@@ -143,8 +143,8 @@ model Project {
   status      Status   @default(APPROVED)
   createdAt   DateTime @default(now())
 
-  adminId String
-  ADM     ADM    @relation(fields: [adminId], references: [id])
+  adminId String?
+  ADM     ADM?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   images ProjectImage[]
 
@@ -173,8 +173,8 @@ model Memory {
   videoUrl   String?
   createdAt  DateTime @default(now())
 
-  adminId String
-  ADM     ADM    @relation(fields: [adminId], references: [id])
+  adminId String?
+  ADM     ADM?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   memoryImages MemoryImage[]
 
@@ -199,8 +199,8 @@ model Document {
   fileUrl     String // URL do PDF upado
   createdAt   DateTime @default(now())
 
-  adminId String
-  ADM     ADM    @relation(fields: [adminId], references: [id])
+  adminId String?
+  ADM     ADM?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   @@map("document")
 }
@@ -228,8 +228,8 @@ model MiniMuseumItem {
   imageUrl    String
   year        String?
 
-  adminId String
-  ADM     ADM    @relation(fields: [adminId], references: [id])
+  adminId String?
+  ADM     ADM?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
