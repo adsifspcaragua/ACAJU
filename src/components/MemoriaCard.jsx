@@ -6,7 +6,7 @@ import styles from "./MemoriasList.module.css";
 export default function MemoriaCard({
   memoria,
   inverter,
-  haloCor,
+  corDestaque,
   estaAberto,
   onToggle,
 }) {
@@ -43,7 +43,7 @@ export default function MemoriaCard({
             className={`${styles.haloCircle} ${
               inverter ? styles.haloLeft : styles.haloRight
             }`}
-            style={{ backgroundColor: haloCor }}
+            style={{ backgroundColor: corDestaque }}
           />
           {foto ? (
             <Image

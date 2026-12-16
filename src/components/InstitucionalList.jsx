@@ -2,7 +2,7 @@
 
 import React from "react";
 
-const CORES_BARRA = ["#7d0e11", "#7a9e7e", "#9b8b7e", "#e8cf8a"];
+const CORES_BARRA = ["#4A0000", "#8B0000", "#7FA682", "#C9A7A7", "#F7E3BA", "#B8292F"];
 
 export default function InstitucionalList({ itens = [] }) {
   return (
@@ -19,7 +19,7 @@ export default function InstitucionalList({ itens = [] }) {
 
       <div style={styles.listContainer}>
         {itens.map((item, index) => {
-          const corBarra = item.corBarra || CORES_BARRA[index % CORES_BARRA.length];
+          const corBarra = CORES_BARRA[index % CORES_BARRA.length];
           const titulo = item.titulo || item.title || item.nome || "";
           const descricao = item.descricao || item.description || item.resumo || "";
           const pdfUrl =
@@ -42,17 +42,17 @@ export default function InstitucionalList({ itens = [] }) {
                     : "none",
               }}
             >
-              <div style={styles.infoCol}>
-                <div style={styles.titleRow}>
-                  <span
-                    style={{
-                      ...styles.barraLateral,
-                      backgroundColor: corBarra,
-                    }}
-                  />
+              <div style={styles.titleRow}>
+                <span
+                  style={{
+                    ...styles.barraLateral,
+                    backgroundColor: corBarra,
+                  }}
+                />
+                <div style={styles.infoCol}>
                   <h3 style={styles.docTitle}>{titulo}</h3>
+                  {descricao && <p style={styles.docDesc}>{descricao}</p>}
                 </div>
-                {descricao && <p style={styles.docDesc}>{descricao}</p>}
               </div>
 
               {pdfUrl ? (
@@ -106,14 +106,14 @@ const styles = {
     fontWeight: "700",
     letterSpacing: "1.6px",
     textTransform: "uppercase",
-    color: "#7d0e11",
+    color: "#5A0000",
     marginBottom: "6px",
   },
   sectionTitle: {
     margin: 0,
     fontSize: "26px",
     fontWeight: "700",
-    color: "#2b2725",
+    color: "#1A1A1A",
     letterSpacing: "-0.3px",
   },
   countText: {
@@ -134,37 +134,39 @@ const styles = {
   infoCol: {
     flex: 1,
     maxWidth: "620px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
   },
   titleRow: {
     display: "flex",
-    alignItems: "center",
+    alignItems: "stretch",
     gap: "12px",
-    marginBottom: "8px",
   },
   barraLateral: {
-    width: "3px",
-    height: "20px",
-    borderRadius: "2px",
+    width: "6px",
+    minHeight: "68px",
+    alignSelf: "stretch",
+    borderRadius: "9999px",
     flexShrink: 0,
   },
   docTitle: {
     margin: 0,
     fontSize: "18px",
     fontWeight: "700",
-    color: "#2b2725",
+    color: "#1A1A1A",
   },
   docDesc: {
     margin: 0,
-    paddingLeft: "15px",
     fontSize: "14px",
     lineHeight: "1.6",
-    color: "#5a534f",
+    color: "#4A4A4A",
   },
   pdfCircle: {
     width: "72px",
     height: "72px",
     borderRadius: "50%",
-    backgroundColor: "#4a0507",
+    backgroundColor: "#5A0000",
     color: "#ffffff",
     fontSize: "12px",
     fontWeight: "600",
@@ -181,7 +183,7 @@ const styles = {
   },
   emptyMessage: {
     fontSize: "16px",
-    color: "#6b7280",
+    color: "#4A4A4A",
     padding: "40px 20px",
     textAlign: "center",
   },

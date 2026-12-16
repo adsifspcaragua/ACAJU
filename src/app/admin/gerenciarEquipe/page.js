@@ -7,6 +7,8 @@ import PasswordRequirements from "../../../components/PasswordRequirements";
 import { isStrongPassword } from "@/schemas/authSchema";
 import '@/app/admin/page.admin.css';
 import { getTeamMembersAction, registerAction } from '@/actions/auth';
+import { deleteAdminAction } from '@/actions/admActions';
+import ConfirmacaoExclusao from '@/components/ConfirmacaoExclusao';
 import {
   adminFeedbackStyles,
   getFieldBorderStyle,
@@ -36,6 +38,9 @@ export default function GestaoUsuarios() {
   const [passTouched, setPassTouched] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [passwordResetTrigger, setPasswordResetTrigger] = useState(0);
+  const [memberToDelete, setMemberToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [successMessage, setSuccessMessage] = useAutoDismissSuccess(
     state,
@@ -101,6 +106,28 @@ export default function GestaoUsuarios() {
     setSubmitAttempted(true);
     setPasswordResetTrigger((prev) => prev + 1);
     startTransition(() => formAction(new FormData(event.currentTarget)));
+  };
+
+  const handleDeleteMember = async () => {
+    if (!memberToDelete) return;
+
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      const result = await deleteAdminAction(memberToDelete.id);
+      if (!result.success) {
+        setDeleteError(result.error);
+        return;
+      }
+
+      setUsuarios((members) => members.filter((member) => member.id !== memberToDelete.id));
+      setMemberToDelete(null);
+    } catch (error) {
+      console.error('Erro ao excluir administrador da equipe:', error);
+      setDeleteError('Não foi possível excluir o administrador. Tente novamente.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -195,18 +222,32 @@ export default function GestaoUsuarios() {
                     <th style={{...styles.th, textAlign: "left"}}>NOME</th>
                     <th style={{...styles.th, textAlign: "center"}}>ÚLTIMO ACESSO</th>
                     <th style={{...styles.th, textAlign: "center"}}>PUBLICAÇÕES</th>
+                    <th style={{...styles.th, textAlign: "center"}}>AÇÕES</th>
                   </tr>
                 </thead>
                 <tbody>
                   {isLoadingMembers ? (
-                    <tr><td colSpan={3} style={styles.tdAccess}>Carregando equipe...</td></tr>
+                    <tr><td colSpan={4} style={styles.tdAccess}>Carregando equipe...</td></tr>
                   ) : membersError ? null : usuarios.length === 0 ? (
-                    <tr><td colSpan={3} style={styles.tdAccess}>Nenhum administrador cadastrado.</td></tr>
+                    <tr><td colSpan={4} style={styles.tdAccess}>Nenhum administrador cadastrado.</td></tr>
                   ) : usuarios.map((user) => (
                     <tr key={user.id} style={styles.tableBodyRow}>
                       <td style={styles.tdName}>{user.name}</td>
                       <td style={styles.tdAccess}>{formatLastAccess(user.lastAccess)}</td>
                       <td style={styles.tdPublications}>{user.totalPublications}</td>
+                      <td style={styles.tdPublications}>
+                        <button
+                          type="button"
+                          style={styles.deleteButton}
+                          aria-label={`Excluir administrador ${user.name}`}
+                          onClick={() => {
+                            setDeleteError('');
+                            setMemberToDelete(user);
+                          }}
+                        >
+                          Excluir
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -217,6 +258,17 @@ export default function GestaoUsuarios() {
         </div>
 
       </main>
+      <ConfirmacaoExclusao
+        isOpen={Boolean(memberToDelete)}
+        title="Excluir administrador?"
+        message={memberToDelete
+          ? `Tem certeza de que deseja excluir a conta de ${memberToDelete.name}? As publicações continuarão disponíveis.`
+          : ''}
+        error={deleteError}
+        isPending={isDeleting}
+        onCancel={() => setMemberToDelete(null)}
+        onConfirm={handleDeleteMember}
+      />
     </div>
   );
 }
@@ -416,6 +468,14 @@ const styles = {
     fontSize: "14px",
     fontWeight: "600",
     textDecoration: "none",
+    cursor: "pointer",
+  },
+  deleteButton: {
+    border: "1px solid #6b0000",
+    borderRadius: "6px",
+    backgroundColor: "#ffffff",
+    color: "#6b0000",
+    padding: "7px 12px",
     cursor: "pointer",
   },
 };

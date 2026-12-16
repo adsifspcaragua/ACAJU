@@ -4,6 +4,8 @@ import { startTransition, useActionState, useState } from "react";
 import SideBarAdmin from './SideBarAdmin';
 import '@/app/admin/page.admin.css';
 import { updateProfileAction, changePasswordAction } from '@/actions/auth';
+import { deleteAdminAction } from '@/actions/admActions';
+import ConfirmacaoExclusao from '@/components/ConfirmacaoExclusao';
 import PasswordInput from '@/components/PasswordInput';
 import PasswordRequirements from '@/components/PasswordRequirements';
 import { isStrongPassword } from '@/schemas/authSchema';
@@ -27,6 +29,9 @@ export default function GerenciarUsuario({ admin }) {
   const [confirmPassTouched, setConfirmPassTouched] = useState(false);
   const [passSubmitAttempted, setPassSubmitAttempted] = useState(false);
   const [passwordResetTrigger, setPasswordResetTrigger] = useState(0);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [profileSuccess, setProfileSuccess] = useAutoDismissSuccess(
     state,
@@ -79,6 +84,22 @@ export default function GerenciarUsuario({ admin }) {
     setPassSubmitAttempted(true);
     setPasswordResetTrigger((prev) => prev + 1);
     startTransition(() => passAction(new FormData(event.currentTarget)));
+  };
+
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      const result = await deleteAdminAction();
+      if (!result.success) {
+        setDeleteError(result.error);
+      }
+    } catch (error) {
+      console.error('Erro ao excluir a própria conta:', error);
+      setDeleteError('Não foi possível excluir sua conta. Tente novamente.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const dataCadastroFormatada = admin?.createdAt
@@ -221,14 +242,32 @@ export default function GerenciarUsuario({ admin }) {
 
           <div style={styles.card}>
             <p style={styles.deleteNoticeText}>
-              Ao excluir sua conta, você perderá permanentemente o acesso ao painel administrativo da ACAJU. Esta ação não poderá ser desfita.
+              Ao excluir sua conta, você perderá permanentemente o acesso ao painel administrativo da ACAJU. Esta ação não poderá ser desfeita.
             </p>
 
-            <button type="button" className="admin-danger-btn">Excluir Conta</button>
+            <button
+              type="button"
+              className="admin-danger-btn"
+              onClick={() => {
+                setDeleteError('');
+                setIsDeleteOpen(true);
+              }}
+            >
+              Excluir Minha Conta
+            </button>
           </div>
 
         </div>
       </main>
+      <ConfirmacaoExclusao
+        isOpen={isDeleteOpen}
+        title="Excluir minha conta?"
+        message="Essa ação é permanente. Seus conteúdos serão mantidos, mas você perderá o acesso administrativo."
+        error={deleteError}
+        isPending={isDeleting}
+        onCancel={() => setIsDeleteOpen(false)}
+        onConfirm={handleDeleteAccount}
+      />
     </div>
   );
 }

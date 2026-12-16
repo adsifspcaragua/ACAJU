@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { loginAction } from '@/actions/auth';
 import PasswordInput from '@/components/PasswordInput';
+import NavbarACAJU from '@/components/Navbar';
 import '@/app/admin/page.admin.css';
 
 
@@ -12,78 +13,87 @@ export default function Login() {
 
   return (
     <div style={styles.page}>
-      <div style={styles.card}>
-      <div style={styles.header}>
-        <h2 style={styles.title}>ACAJU</h2>
-        <p style={styles.subtitle}>Painel Administrativo</p>
-      </div>
-      <form style={styles.form} action={formAction}>
-        {state?.error && (
-          <p role="alert" style={{ color: '#ef4444', fontSize: '14px', margin: 0, textAlign: 'center' }}>
-            {state.error}
-          </p>
-        )}
+      <NavbarACAJU />
+      <div style={styles.loginContent}>
+        <div style={styles.card}>
+          <div style={styles.header}>
+            <h2 style={styles.title}>ACAJU</h2>
+            <p style={styles.subtitle}>Painel Administrativo</p>
+          </div>
+          <form style={styles.form} action={formAction}>
+            {state?.error && (
+              <p role="alert" style={{ color: '#ef4444', fontSize: '14px', margin: 0, textAlign: 'center' }}>
+                {state.error}
+              </p>
+            )}
 
-        <div style={styles.inputGroup}>
-          <label style={styles.label} htmlFor="email">E-mail</label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            defaultValue={state?.values?.email ?? ""}
-            placeholder="admin@acaju.org"
-            style={styles.input}
-            required
-          />
-          {state?.errors?.email && (
-            <span style={{ color: '#ef4444', fontSize: '12px' }}>
-              {state.errors.email[0]}
-            </span>
-          )}
+            <div style={styles.inputGroup}>
+              <label style={styles.label} htmlFor="email">E-mail</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                defaultValue={state?.values?.email ?? ""}
+                placeholder="admin@acaju.org"
+                style={styles.input}
+                required
+              />
+              {state?.errors?.email && (
+                <span style={{ color: '#ef4444', fontSize: '12px' }}>
+                  {state.errors.email[0]}
+                </span>
+              )}
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label} htmlFor="pass">Senha</label>
+              <PasswordInput
+                id="pass"
+                name="pass"
+                value={pass}
+                onChange={(event) => setPass(event.target.value)}
+                placeholder="••••••••"
+                style={styles.input}
+                required
+              />
+              {state?.errors?.pass && (
+                <span style={{ color: '#ef4444', fontSize: '12px' }}>
+                  {state.errors.pass[0]}
+                </span>
+              )}
+            </div>
+
+            <button type="submit" disabled={isPending} style={styles.button}>
+              {isPending ? 'Entrando...' : 'Entrar no Sistema'}
+            </button>
+          </form>
+
+          <div style={styles.footer}>
+            <Link href="/admin/forgotPassword/" style={styles.secondaryLink}>
+              Esqueci minha senha
+            </Link>
+          </div>
         </div>
-
-        <div style={styles.inputGroup}>
-          <label style={styles.label} htmlFor="pass">Senha</label>
-          <PasswordInput
-            id="pass"
-            name="pass"
-            value={pass}
-            onChange={(event) => setPass(event.target.value)}
-            placeholder="••••••••"
-            style={styles.input}
-            required
-          />
-          {state?.errors?.pass && (
-            <span style={{ color: '#ef4444', fontSize: '12px' }}>
-              {state.errors.pass[0]}
-            </span>
-          )}
-        </div>
-
-        <button type="submit" disabled={isPending} style={styles.button}>
-          {isPending ? 'Entrando...' : 'Entrar no Sistema'}
-        </button>
-      </form>
-
-      <div style={styles.footer}>
-        <Link href="/admin/forgotPassword/" style={styles.secondaryLink}>
-          Esqueci minha senha
-        </Link>
       </div>
-    </div>
     </div>
   );
 }
 
 const styles = {
    page: {
-    width: "100vw",             
-    height: "100vh",           
-    display: "flex",            
-    justifyContent: "center",   
-    alignItems: "center",       
+    width: "100%",
+    minHeight: "100vh",
+    display: "flex",
+    flexDirection: "column",
     margin: 0,
-    padding: "20px",
+    background: "linear-gradient(135deg, #6b0000 0%, #4a0000 100%)",
+  },
+  loginContent: {
+    flex: 1,
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: "32px 20px",
     boxSizing: "border-box",
   },
    card: {
@@ -101,7 +111,7 @@ const styles = {
     marginBottom: '32px',
   },
   title: {
-    color: '#1e4620',
+    color: '#6b0000',
     fontSize: '32px',
     fontWeight: 'bold',
     letterSpacing: '1px',
@@ -138,7 +148,7 @@ const styles = {
     outline: 'none',
   },
   button: {
-    backgroundColor: '#023b36',
+    backgroundColor: '#6b0000',
     color: '#ffffff',
     textAlign: 'center',
     border: 'none',
@@ -158,7 +168,7 @@ const styles = {
     gap: '12px',
   },
   primaryLink: {
-    color: '#2e5c31',
+    color: '#6b0000',
     fontSize: '14px',
     fontWeight: '500',
     textDecoration: 'none',

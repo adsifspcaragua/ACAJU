@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 
 const CARDS_VISIVEIS = 3;
 const GAP = 20;
@@ -116,11 +117,12 @@ const styles = {
     border: "none",
     padding: "10px 15px",
     borderRadius: "4px",
-    cursor: "pointer",
     fontWeight: "bold",
     alignSelf: "flex-start",
     marginTop: "auto",
     transition: "background-color 0.2s",
+    textDecoration: "none",
+    display: "inline-flex",
   },
 };
 
@@ -194,9 +196,12 @@ export default function CardGlobal({ titulo, dadosCards = [] }) {
               <div style={styles.cardContent}>
                 <h3 style={styles.cardTitle}>{card.title}</h3>
                 <p style={styles.cardDescription}>{card.description}</p>
-                <button type="button" style={styles.readMoreBtn}>
+                <Link
+                  href={`/mutirao/${card.id}`}
+                  style={styles.readMoreBtn}
+                >
                   {card.buttonText || "Leia mais →"}
-                </button>
+                </Link>
               </div>
             </div>
           ))}

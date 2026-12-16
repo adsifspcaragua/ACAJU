@@ -1,0 +1,193 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: #f7f3ee;
+  color: #1a1a1a;
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 40px 88px;
+  box-sizing: border-box;
+  background-color: #f7f3ee;
+}
+
+.backLink {
+  color: #6b0000;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: #8b0000;
+  text-decoration: underline;
+}
+
+.metadata {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.categoryBadge {
+  padding: 4px 10px;
+  background-color: #6b0000;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.date {
+  color: #6b0000;
+  font-size: 12px;
+}
+
+.title {
+  margin: 16px 0 0;
+  color: #1a1a1a;
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 700;
+  line-height: 1.16;
+}
+
+.coverImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 480px;
+  margin: 38px 0 34px;
+  object-fit: cover;
+}
+
+.body {
+  color: #351f24;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.gallery {
+  margin-top: 72px;
+}
+
+.galleryFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background-color: #e4dcd3;
+}
+
+.galleryImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galleryArrow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  background-color: #6b0000;
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.galleryPrevious {
+  left: 12px;
+}
+
+.galleryNext {
+  right: 12px;
+}
+
+.galleryDots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.galleryDot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: #c9a7a7;
+  cursor: pointer;
+}
+
+.galleryDotActive {
+  width: 20px;
+  background-color: #6b0000;
+}
+
+.sectionEyebrow {
+  margin: 0 0 4px;
+  color: #6b0000;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.sectionTitle {
+  margin: 0 0 18px;
+  color: #1a1a1a;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.videoSection {
+  margin-top: 88px;
+}
+
+.videoFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background-color: #1a1a1a;
+}
+
+.videoFrame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: 28px 20px 64px;
+  }
+
+  .coverImage {
+    margin: 28px 0;
+  }
+
+  .body {
+    font-size: 14px;
+  }
+
+  .gallery,
+  .videoSection {
+    margin-top: 56px;
+  }
+}

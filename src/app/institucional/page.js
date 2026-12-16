@@ -1,28 +1,22 @@
-import React from "react";
 import Link from "next/link";
 import NavbarACAJU from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Carrossel from "@/components/Carrossel";
 import InstitucionalList from "@/components/InstitucionalList";
+import prisma from "@/lib/prisma";
 
-async function getItensInstitucionais() {
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-    const res = await fetch(`${baseUrl}/api/institucional`, {
-      cache: "no-store",
-    });
-
-    if (!res.ok) return [];
-
-    const data = await res.json();
-    return Array.isArray(data) ? data : data.itens || data.documentos || [];
-  } catch {
-    return [];
-  }
-}
+export const dynamic = 'force-dynamic';
 
 export default async function InstitucionalPage() {
-  const itens = await getItensInstitucionais();
+  const documentos = await prisma.document.findMany({
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      fileUrl: true,
+    },
+  });
 
   const imagensBanner = [
     "/carrossel/institucional1.jpeg",
@@ -108,7 +102,7 @@ export default async function InstitucionalPage() {
           </div>
         </header>
 
-        <InstitucionalList itens={itens} />
+        <InstitucionalList itens={documentos} />
 
         <div style={styles.ctaBox}>
           <p style={styles.ctaText}>
@@ -129,10 +123,10 @@ const styles = {
   container: {
     width: "100%",
     minHeight: "100vh",
-    backgroundColor: "#f8f4ef",
+    backgroundColor: "#F7F3EE",
     display: "flex",
     flexDirection: "column",
-    color: "#3a3532",
+    color: "#1A1A1A",
   },
   mainContent: {
     width: "100%",
@@ -141,6 +135,7 @@ const styles = {
     padding: "70px 24px 90px 24px",
     boxSizing: "border-box",
     flexGrow: 1,
+    backgroundColor: "#F7F3EE",
   },
   introHeader: {
     maxWidth: "640px",
@@ -154,20 +149,20 @@ const styles = {
     fontSize: "24px",
     lineHeight: "1.4",
     fontWeight: "600",
-    color: "#740405",
+    color: "#1A1A1A",
   },
   introParagraph: {
     margin: 0,
     fontSize: "15px",
     lineHeight: "1.65",
-    color: "#4a4542",
+    color: "#4A4A4A",
   },
   introNote: {
     borderLeft: "2px solid #740405",
     paddingLeft: "16px",
     fontSize: "13px",
     lineHeight: "1.6",
-    color: "#6a635f",
+    color: "#4A4A4A",
   },
   ctaBox: {
     marginTop: "64px",
@@ -183,10 +178,10 @@ const styles = {
     fontSize: "15px",
     fontStyle: "italic",
     lineHeight: "1.55",
-    color: "#740405",
+    color: "#4A4A4A",
   },
   ctaButton: {
-    backgroundColor: "#740405",
+    backgroundColor: "#5A0000",
     color: "#ffffff",
     textDecoration: "none",
     fontSize: "13px",

@@ -5,8 +5,7 @@ import MemoriaCard from "./MemoriaCard";
 import styles from "./MemoriasList.module.css";
 
 const LIMITE_POR_PAGINA = 6;
-const HALO_MASCULINO = "#f3e2b3";
-const HALO_FEMININO = "#e5c6c6";
+const CORES_MEMORIAS = ["#4A0000", "#8B0000", "#7FA682", "#C9A7A7", "#F7E3BA", "#B8292F"];
 
 export default function MemoriasList({ memorias = [] }) {
   const [paginaAtual, setPaginaAtual] = useState(0);
@@ -37,15 +36,14 @@ export default function MemoriasList({ memorias = [] }) {
       {memoriasPagina.map((item, index) => {
         const inverter = index % 2 === 1;
         const estaAberto = !!abertos[item.id];
-        const haloCor =
-          item.sexo === "F" ? HALO_FEMININO : HALO_MASCULINO;
+        const corDestaque = CORES_MEMORIAS[index % CORES_MEMORIAS.length];
 
         return (
           <MemoriaCard
             key={item.id ?? index}
             memoria={item}
             inverter={inverter}
-            haloCor={haloCor}
+            corDestaque={corDestaque}
             estaAberto={estaAberto}
             onToggle={() => toggleHistoria(item.id ?? index)}
           />

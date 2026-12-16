@@ -1,57 +1,84 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
 
-:root {
-  --background: #ffffff;
-  --foreground: #045950;
+.adminLayout {
+  --admin-background: #4a0000;
+  --admin-foreground: #f3e8d0;
+  --admin-wine: #6b0000;
+  --admin-wine-dark: #4a0000;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: var(--admin-background);
+  color: var(--admin-foreground);
+  font-family: 'Poppins', sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #045950;
-    --foreground: #ededed;
-  }
-}
-
-*, *::before, *::after {
+.adminLayout,
+.adminLayout *,
+.adminLayout *::before,
+.adminLayout *::after {
   box-sizing: border-box;
   padding: 0;
   margin: 0;
   font-family: 'Poppins', sans-serif !important;
 }
 
-input, textarea, select, button, input::placeholder, textarea::placeholder {
+.adminLayout input,
+.adminLayout textarea,
+.adminLayout select,
+.adminLayout button,
+.adminLayout input::placeholder,
+.adminLayout textarea::placeholder {
   font-family: 'Poppins', sans-serif !important;
 }
 
-input[type="password"]::-ms-reveal,
-input[type="password"]::-ms-clear {
+.adminLayout input[type="password"]::-ms-reveal,
+.adminLayout input[type="password"]::-ms-clear {
   display: none;
 }
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
+.adminLayout main {
+  background-color: var(--admin-background);
+  color: var(--admin-foreground);
 }
 
-body {
-  background: radial-gradient(circle at 85% 15%, #0b8a77 0%, #045950 45%, #012b26 100%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-  min-height: 100vh;
-  
-  font-family: 'Poppins', sans-serif !important;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+.adminLayout main button[type="submit"] {
+  background-color: var(--admin-wine) !important;
+  color: #ffffff !important;
 }
 
-a {
+.adminLayout main button[type="submit"]:hover {
+  background-color: var(--admin-wine-dark) !important;
+}
+
+.adminLayout main h1 {
+  color: #ffffff !important;
+}
+
+.adminLayout main h2,
+.adminLayout main h3,
+.adminLayout main label {
+  color: var(--admin-wine-dark) !important;
+}
+
+.adminLayout main [style*="rgba(255, 255, 255, 0.2)"] {
+  background-color: #f3e8d0 !important;
+  color: var(--admin-wine) !important;
+}
+
+.adminLayout main [style*="rgba(255, 255, 255, 0.25)"] {
+  border-color: #ded3d0 !important;
+}
+
+.adminLayout a {
   color: inherit;
   text-decoration: none;
 }
 
-.admin-submit-btn {
-  background-color: #085747 !important;
+.adminLayout .admin-submit-btn {
+  background-color: var(--admin-wine) !important;
   color: #ffffff !important;
   border: none !important;
   border-radius: 8px !important;
@@ -67,27 +94,27 @@ a {
   transition: all 0.2s ease !important;
 }
 
-.admin-submit-btn:hover {
-  background-color: #053d32 !important; 
+.adminLayout .admin-submit-btn:hover {
+  background-color: var(--admin-wine-dark) !important;
   box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2) !important;
   transform: translateY(-1px) !important;
 }
 
-.admin-submit-btn:active {
+.adminLayout .admin-submit-btn:active {
   transform: translateY(0) !important;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
 }
 
-.container {
+.adminLayout .container {
   display: flex;
   height: 100vh;
   width: 100vw;
   overflow: hidden;
   margin: 0;
-  background-color: transparent;
+  background-color: var(--admin-background);
 }
 
-.mainContent {
+.adminLayout .mainContent {
   flex-grow: 1;
   height: 100vh;
   overflow-y: auto;
@@ -99,27 +126,27 @@ a {
 }
 
 @media (max-width: 768px) {
-  main {
+  .adminLayout main {
     margin-left: 0 !important;
     padding: 72px 16px 24px !important;
     min-width: 0;
   }
 
-  main > * {
+  .adminLayout main > * {
     max-width: 100% !important;
   }
 
-  main h1 {
+  .adminLayout main h1 {
     font-size: 26px !important;
   }
 
-  main [style*="justify-content: space-between"] {
+  .adminLayout main [style*="justify-content: space-between"] {
     flex-wrap: wrap;
     gap: 12px;
   }
 }
 
-.galeria-upload-btn {
+.adminLayout .galeria-upload-btn {
   background: transparent !important;
   border: none !important;
   outline: none !important;
@@ -135,11 +162,11 @@ a {
   margin: 0 !important;
 }
 
-.galeria-upload-btn * {
+.adminLayout .galeria-upload-btn * {
   cursor: pointer !important;
 }
 
-.btn-adicionar-mais {
+.adminLayout .btn-adicionar-mais {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -161,16 +188,16 @@ a {
   box-sizing: border-box !important;
 }
 
-.btn-adicionar-mais svg,
-.btn-adicionar-mais span {
+.adminLayout .btn-adicionar-mais svg,
+.adminLayout .btn-adicionar-mais span {
   display: inline-flex !important;
   align-items: center !important;
   vertical-align: middle !important;
   line-height: 1 !important;
 }
 
-.admin-danger-btn {
-  background-color: #d92d20 !important;
+.adminLayout .admin-danger-btn {
+  background-color: var(--admin-wine) !important;
   color: #ffffff !important;
   border: none !important;
   border-radius: 8px !important;
@@ -186,13 +213,13 @@ a {
   transition: all 0.2s ease !important;
 }
 
-.admin-danger-btn:hover {
-  background-color: #b42318 !important; /* Vermelho mais escuro */
-  box-shadow: 0 6px 12px rgba(217, 45, 32, 0.3) !important;
+.adminLayout .admin-danger-btn:hover {
+  background-color: var(--admin-wine-dark) !important;
+  box-shadow: 0 6px 12px rgba(107, 0, 0, 0.3) !important;
   transform: translateY(-1px) !important;
 }
 
-.admin-danger-btn:active {
+.adminLayout .admin-danger-btn:active {
   transform: translateY(0) !important;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
 }

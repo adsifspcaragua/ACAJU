@@ -1,8 +1,10 @@
-import React from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CardGlobal from "@/components/CardGlobal";
 import Carrossel from "@/components/Carrossel";
+import prisma from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
 
 const styles = {
   container: {
@@ -120,55 +122,25 @@ const styles = {
   },
 };
 
-const dadosPlantiosRecentes = [
-  {
-    id: 1,
-    image: "/carrossel/plantio1.jpeg",
+export default async function MutiraoPlantio() {
+  const dadosPlantiosRecentes = await prisma.mutirao.findMany({
+    where: { type: "PLANTIO" },
+    orderBy: { date: "desc" },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      coverImage: true,
+    },
+  }).then((mutiroes) => mutiroes.map((mutirao) => ({
+    id: mutirao.id,
+    image: mutirao.coverImage,
+    title: mutirao.name,
+    description: mutirao.description,
     badge: "Ação recente",
-    title: "Plantio comunitário no Porto Novo",
-    description:
-      "Moradores e coletivos parceiros se reuniram para plantar espécies nativas e fortalecer a recuperação das margens do Rio Juqueriquerê.",
     buttonText: "Leia mais →",
-  },
-  {
-    id: 2,
-    image: "/carrossel/plantio2.jpeg",
-    badge: "Ação recente",
-    title: "Reforço da vegetação de restinga",
-    description:
-      "O mutirão reuniu voluntários no plantio de mudas adaptadas ao ambiente costeiro, apoiando a proteção do solo e da biodiversidade.",
-    buttonText: "Leia mais →",
-  },
-  {
-    id: 3,
-    image: "/carrossel/plantio3.jpeg",
-    badge: "Ação recente",
-    title: "Cuidado do solo com adubação verde",
-    description:
-      "A ação combinou o plantio de espécies nativas com o uso de feijão-guandu para enriquecer, proteger e descompactar o solo.",
-    buttonText: "Leia mais →",
-  },
-  {
-    id: 4,
-    image: "/carrossel/plantio4.jpeg",
-    badge: "Ação recente",
-    title: "Mobilização de parceiros do território",
-    description:
-      "Coletivos socioambientais caminharam juntos pelo território para reconhecer áreas prioritárias e organizar novas frentes de plantio.",
-    buttonText: "Leia mais →",
-  },
-  {
-    id: 5,
-    image: "/carrossel/plantio5.jpeg",
-    badge: "Ação recente",
-    title: "Acompanhamento das mudas plantadas",
-    description:
-      "A comunidade retornou às áreas restauradas para acompanhar o desenvolvimento das mudas e reforçar os cuidados necessários.",
-    buttonText: "Leia mais →",
-  },
-];
+  })));
 
-export default function MutiraoPlantio() {
   const imagensBanner = [
     //"/carrossel/plantio1.jpeg",
     //"/carrossel/plantio2.jpeg",

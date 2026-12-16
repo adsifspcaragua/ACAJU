@@ -1,8 +1,10 @@
-import React from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CardGlobal from "@/components/CardGlobal";
 import Carrossel from "@/components/Carrossel";
+import prisma from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
 
 const styles = {
   container: {
@@ -116,55 +118,25 @@ const styles = {
   },
 };
 
-const dadosMutirao = [
-  {
-    id: 1,
-    image: "/carrossel/limpeza1.jpeg",
-    title: "Limpeza comunitária na praia da foz",
-    description:
-      "Voluntários e famílias caiçaras se reuniram para recolher resíduos e cuidar do encontro entre o Rio Juqueriquerê e o mar.",
+export default async function MutiraoLimpeza() {
+  const dadosMutirao = await prisma.mutirao.findMany({
+    where: { type: "LIMPEZA" },
+    orderBy: { date: "desc" },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      coverImage: true,
+    },
+  }).then((mutiroes) => mutiroes.map((mutirao) => ({
+    id: mutirao.id,
+    image: mutirao.coverImage,
+    title: mutirao.name,
+    description: mutirao.description,
     badge: "Ação recente",
     buttonText: "Leia mais →",
-  },
-  {
-    id: 2,
-    image: "/carrossel/limpeza2.jpeg",
-    title: "Cuidado das margens do Juqueriquerê",
-    description:
-      "A comunidade percorreu as margens do rio para retirar materiais descartados e fortalecer a conscientização ambiental no território.",
-    badge: "Ação recente",
-    buttonText: "Leia mais →",
-  },
-  {
-    id: 3,
-    image: "/carrossel/limpeza3.jpeg",
-    title: "Mobilização no bairro Porto Novo",
-    description:
-      "Moradores e coletivos parceiros participaram de uma ação conjunta de limpeza e cuidado dos espaços de convivência da comunidade.",
-    badge: "Ação recente",
-    buttonText: "Leia mais →",
-  },
-  {
-    id: 4,
-    image: "/carrossel/limpeza6.jpeg",
-    title: "Coleta e triagem de resíduos",
-    description:
-      "O mutirão promoveu a separação dos materiais recolhidos e o diálogo sobre consumo responsável, descarte correto e reciclagem.",
-    badge: "Ação recente",
-    buttonText: "Leia mais →",
-  },
-  {
-    id: 5,
-    image: "/carrossel/limpeza5.jpeg",
-    title: "Ação conjunta pelo oceano",
-    description:
-      "A mobilização conectou o cuidado da praia, do mangue e do rio em defesa dos ecossistemas costeiros e dos bens comuns caiçaras.",
-    badge: "Ação recente",
-    buttonText: "Leia mais →",
-  },
-];
+  })));
 
-export default function MutiraoLimpeza() {
   const imagensBanner = [
     "/carrossel/limpeza3.jpeg",
     "/carrossel/limpeza4.jpeg",

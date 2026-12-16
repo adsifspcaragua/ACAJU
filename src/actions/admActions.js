@@ -7,6 +7,9 @@ import { saveFileLocally } from '@/lib/upload';
 import { logAdminAction } from '@/lib/logger';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation';
+import prisma from '@/lib/prisma';
+import { deleteSession } from '@/lib/session';
 
 async function getCurrentAdminId() {
     const cookieStore = await cookies();
@@ -337,6 +340,68 @@ export async function deleteAdminPublicationAction(category, id) {
         console.error('Erro ao excluir publicação:', error);
         return { success: false, error: databaseFailure(error, 'a publicação') };
     }
+}
+
+export async function deleteAdminAction(targetAdminId) {
+    const currentAdminId = await getCurrentAdminId();
+    if (!currentAdminId) {
+        return { success: false, error: 'Sua sessão expirou. Entre novamente para excluir um administrador.' };
+    }
+
+    const adminId = targetAdminId ?? currentAdminId;
+    if (typeof adminId !== 'string' || !adminId.trim()) {
+        return { success: false, error: 'Não foi possível identificar o administrador.' };
+    }
+
+    try {
+        await prisma.$transaction(async (tx) => {
+            await tx.$queryRaw`SELECT id FROM \`adm\` FOR UPDATE`;
+            const adminCount = await tx.aDM.count();
+            if (adminCount <= 1) {
+                throw new Error('ULTIMO_ADMIN');
+            }
+
+            const admin = await tx.aDM.findUnique({ where: { id: adminId }, select: { id: true } });
+            if (!admin) {
+                throw new Error('ADMIN_NAO_ENCONTRADO');
+            }
+
+            await tx.aDMLOG.create({
+                data: {
+                    adminId: currentAdminId,
+                    action: `EXCLUIU ADM ${adminId}`.slice(0, 191),
+                },
+            });
+
+            await tx.$executeRaw`UPDATE \`news\` SET \`adminId\` = NULL WHERE \`adminId\` = ${adminId}`;
+            await tx.$executeRaw`UPDATE \`mutirao\` SET \`adminId\` = NULL WHERE \`adminId\` = ${adminId}`;
+            await tx.$executeRaw`UPDATE \`project\` SET \`adminId\` = NULL WHERE \`adminId\` = ${adminId}`;
+            await tx.$executeRaw`UPDATE \`memory\` SET \`adminId\` = NULL WHERE \`adminId\` = ${adminId}`;
+            await tx.$executeRaw`UPDATE \`document\` SET \`adminId\` = NULL WHERE \`adminId\` = ${adminId}`;
+            await tx.$executeRaw`UPDATE \`minimuseumitem\` SET \`adminId\` = NULL WHERE \`adminId\` = ${adminId}`;
+            await tx.aDM.delete({ where: { id: adminId } });
+        });
+    } catch (error) {
+        if (error?.message === 'ULTIMO_ADMIN') {
+            return { success: false, error: 'Não é possível excluir o último administrador ativo.' };
+        }
+        if (error?.message === 'ADMIN_NAO_ENCONTRADO') {
+            return { success: false, error: 'Este administrador não foi encontrado.' };
+        }
+
+        console.error('Erro ao excluir administrador:', error);
+        return { success: false, error: 'Não foi possível excluir o administrador. Tente novamente.' };
+    }
+
+    revalidatePath('/admin/gerenciarEquipe');
+    revalidatePath('/admin/meuPerfil');
+
+    if (adminId === currentAdminId) {
+        await deleteSession();
+        redirect('/admin/login');
+    }
+
+    return { success: true };
 }
 
 export async function getOperatingHoursAction() {
