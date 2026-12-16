@@ -1,7 +1,7 @@
 'use server';
 
 import { loginSchema, registerSchema, updateProfileSchema, changePasswordSchema } from '@/schemas/authSchema';
-import { autenticarAdmin, cadastrarAdmin, atualizarDadosAdmin, alterarSenhaAdmin, listarAdmins } from '@/services/authService';
+import { autenticarAdmin, cadastrarAdmin, atualizarDadosAdmin, alterarSenhaAdmin, excluirAdmin, excluirAdminSeNaoForUltimo, listarAdmins } from '@/services/authService';
 import { createSession, deleteSession, decrypt } from '../lib/session'
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -85,6 +85,7 @@ export async function registerAction(_prevState, formData) {
     return {
       success: true,
       message: 'Administrador cadastrado com sucesso!',
+      timestamp: Date.now(),
       member: {
         id: newAdmin.id,
         name: newAdmin.name,
@@ -111,12 +112,13 @@ export async function registerAction(_prevState, formData) {
 export async function getTeamMembersAction() {
   const currentAdminId = await getCurrentAdminId();
   if (!currentAdminId) {
-    return { members: [], error: 'Sua sessão expirou. Entre novamente para consultar a equipe.' };
+    return { members: [], currentAdminId: null, error: 'Sua sessão expirou. Entre novamente para consultar a equipe.' };
   }
 
   try {
     const admins = await listarAdmins();
     return {
+      currentAdminId,
       members: admins.map((admin) => ({
         ...admin,
         lastAccess: admin.lastAccess?.toISOString() ?? null,
@@ -127,9 +129,82 @@ export async function getTeamMembersAction() {
     console.error('Erro ao carregar membros da equipe:', error);
     return {
       members: [],
+      currentAdminId,
       error: 'Não foi possível carregar a equipe. Verifique a conexão e as tabelas do banco de dados.',
     };
   }
+}
+
+export async function deleteAdminAccountAction(adminId) {
+  try {
+    const currentAdminId = await getCurrentAdminId();
+    if (!currentAdminId) {
+      return {
+        success: false,
+        error: 'Sua sessão expirou. Entre novamente para excluir um administrador.',
+      };
+    }
+
+    if (typeof adminId !== 'string' || !adminId) {
+      return { success: false, error: 'Não foi possível identificar o administrador.' };
+    }
+
+    if (adminId === currentAdminId) {
+      return {
+        success: false,
+        error: 'Não é possível excluir sua própria conta enquanto ela está ativa.',
+      };
+    }
+
+    await excluirAdmin(adminId);
+    await logAdminAction(currentAdminId, `EXCLUIU ADMINISTRADOR ${adminId}`.slice(0, 191));
+    revalidatePath('/admin/gerenciarEquipe');
+
+    return { success: true, timestamp: Date.now() };
+  } catch (error) {
+    console.error('Erro ao excluir administrador:', error);
+
+    if (error?.code === 'P2025') {
+      return { success: false, error: 'Este administrador não existe ou já foi excluído.' };
+    }
+    if (error?.code === 'P2003') {
+      return {
+        success: false,
+        error: 'Não foi possível excluir o administrador por causa de vínculos no banco. Atualize o schema do banco e tente novamente.',
+      };
+    }
+
+    return {
+      success: false,
+      error: 'Não foi possível excluir o administrador. Verifique a conexão com o banco e tente novamente.',
+    };
+  }
+}
+
+export async function deleteOwnAdminAccountAction(_prevState, _formData) {
+  const currentAdminId = await getCurrentAdminId();
+  if (!currentAdminId) {
+    return { error: 'Sua sessão expirou. Entre novamente para excluir sua conta.' };
+  }
+
+  try {
+    await excluirAdminSeNaoForUltimo(currentAdminId);
+    revalidatePath('/admin/gerenciarEquipe');
+    await deleteSession();
+  } catch (error) {
+    if (error?.message === 'ULTIMO_ADMIN') {
+      return {
+        error: 'Não é possível excluir a conta porque ela é o único administrador cadastrado.',
+      };
+    }
+
+    console.error('Erro ao excluir a própria conta:', error);
+    return {
+      error: 'Não foi possível excluir sua conta. Tente novamente ou contate outro administrador.',
+    };
+  }
+
+  redirect('/admin/login?notice=account-deleted');
 }
 
 export async function updateProfileAction(_prevState, formData) {
@@ -159,7 +234,11 @@ export async function updateProfileAction(_prevState, formData) {
     await logAdminAction(adminId, 'UPDATE DADOS ADM');
     revalidatePath('/admin/meuPerfil');
 
-    return { success: true, message: 'Dados atualizados com sucesso!' };
+    return {
+      success: true,
+      message: 'Dados atualizados com sucesso!',
+      timestamp: Date.now(),
+    };
   } catch (error) {
     console.error('Erro no Service/Prisma:', error);
     if (error.message === 'EMAIL_DUPLICADO') {
@@ -195,7 +274,11 @@ export async function changePasswordAction(_prevState, formData) {
     await alterarSenhaAdmin(validation.data);
     await logAdminAction(adminId, 'UPDATE SENHA');
 
-    return { success: true, message: 'Senha alterada com sucesso!' };
+    return {
+      success: true,
+      message: 'Senha alterada com sucesso!',
+      timestamp: Date.now(),
+    };
   } catch (err) {
     console.error("Erro detalhado no changePassword:", err);
 

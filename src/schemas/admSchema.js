@@ -19,6 +19,22 @@ const memorySexoSchema = z.preprocess(
     z.enum(['M', 'F']).nullable().optional(),
 );
 
+const mutiraoDateSchema = z
+    .string({ required_error: 'A data é obrigatória.' })
+    .min(1, { message: 'Informe a data do mutirão.' })
+    .refine((value) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const [year, month, day] = value.split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
+        return (
+            date.getUTCFullYear() === year &&
+            date.getUTCMonth() === month - 1 &&
+            date.getUTCDate() === day &&
+            value >= '2020-01-01' &&
+            value <= '2099-12-31'
+        );
+    }, { message: 'Informe uma data válida entre 2020 e 2099.' });
+
 
 
 export const createNewsSchema = z.object({
@@ -50,9 +66,7 @@ export const createMutiraoSchema = z.object({
         errorMap: () => ({ message: 'Selecione um tipo válido de mutirão.' }),
     }),
 
-    date: z
-        .string({ required_error: 'A data é obrigatória.' })
-        .min(1, { message: 'Informe a data do mutirão.' }),
+    date: mutiraoDateSchema,
 
     time: z
         .string({ required_error: 'O horário é obrigatório.' })
@@ -128,9 +142,9 @@ export const createMiniMuseuSchema = z.object({
         .min(3, { message: 'O título deve ter no mínimo 3 caracteres.' }),
 
     description: z
-        .string()
+        .string({ required_error: 'A descrição do item é obrigatória.' })
         .trim()
-        .optional(),
+        .min(1, { message: 'A descrição do item é obrigatória.' }),
 });
 
 
@@ -163,7 +177,7 @@ export const updatePublicationSchemas = {
     'Mutirão': z.object({
         name: publicationTitleSchema,
         type: z.enum(['limpeza', 'plantio', 'outro']),
-        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Informe uma data válida.' }),
+        date: mutiraoDateSchema,
         time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'Informe um horário válido.' }),
         location: z.string().trim().min(3, { message: 'Informe o local.' }),
         environment: z.enum(['praia', 'rio', 'mangue', 'restinga', 'urbano']),
@@ -186,7 +200,7 @@ export const updatePublicationSchemas = {
     }),
     'Mini-Museu': z.object({
         title: publicationTitleSchema,
-        description: z.string().trim().optional(),
+        description: z.string().trim().min(1, { message: 'A descrição do item é obrigatória.' }),
     }),
     'Documentos': z.object({
         name: publicationTitleSchema,

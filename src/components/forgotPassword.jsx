@@ -41,6 +41,7 @@ export default function ForgotPassword() {
 
 const styles = {
   screenBackground: {
+    background: "linear-gradient(135deg, #7a0000 0%, #540000 100%)",
     width: "100vw",
     minHeight: "100vh",
     position: "fixed",
@@ -68,7 +69,7 @@ const styles = {
     marginBottom: "32px",
   },
   title: {
-    color: "#023b36",
+    color: "#6b0000",
     fontSize: "28px",
     fontWeight: "bold",
     margin: "0 0 10px 0",
@@ -105,7 +106,7 @@ const styles = {
     outline: "none",
   },
   button: {
-    backgroundColor: "#011d1b",
+    backgroundColor: "#5a0000",
     color: "#ffffff",
     border: "none",
     borderRadius: "8px",

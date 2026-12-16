@@ -75,6 +75,8 @@ export async function listarAdmins() {
         select: {
           news: true,
           mutirao: true,
+          projects: true,
+          memories: true,
           documents: true,
           miniMuseu: true,
         },
@@ -88,6 +90,24 @@ export async function listarAdmins() {
     lastAccess: admin.admlog[0]?.loginAt ?? null,
     totalPublications: Object.values(admin._count).reduce((total, count) => total + count, 0),
   }));
+}
+
+export async function excluirAdmin(id) {
+  return prisma.aDM.delete({ where: { id } });
+}
+
+export async function excluirAdminSeNaoForUltimo(id) {
+  return prisma.$transaction(
+    async (transaction) => {
+      const adminCount = await transaction.aDM.count();
+      if (adminCount <= 1) {
+        throw new Error('ULTIMO_ADMIN');
+      }
+
+      return transaction.aDM.delete({ where: { id } });
+    },
+    { isolationLevel: 'Serializable' },
+  );
 }
 
 export async function atualizarDadosAdmin({ id, name, email }) {
