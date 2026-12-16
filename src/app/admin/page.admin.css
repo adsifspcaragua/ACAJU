@@ -2,12 +2,17 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #045950;
+  --foreground: #6b0000;
+  --admin-wine: #6b0000;
+  --admin-wine-dark: #5a0000;
+  --admin-wine-background: #7a0000;
+  --admin-wine-soft: #fdf2f2;
+  --admin-wine-accent: #991b1b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #045950;
+    --background: #540000;
     --foreground: #ededed;
   }
 }
@@ -30,7 +35,7 @@ body {
 }
 
 body {
-  background: radial-gradient(circle at 85% 15%, #0b8a77 0%, #045950 45%, #012b26 100%);
+  background: linear-gradient(135deg, #7a0000 0%, #540000 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
   min-height: 100vh;
@@ -46,7 +51,7 @@ a {
 }
 
 .admin-submit-btn {
-  background-color: #085747 !important;
+  background-color: #5a0000 !important;
   color: #ffffff !important;
   border: none !important;
   border-radius: 8px !important;
@@ -63,7 +68,7 @@ a {
 }
 
 .admin-submit-btn:hover {
-  background-color: #053d32 !important; 
+  background-color: #7a0000 !important;
   box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2) !important;
   transform: translateY(-1px) !important;
 }
@@ -165,7 +170,7 @@ a {
 }
 
 .admin-danger-btn {
-  background-color: #d92d20 !important;
+  background-color: #991b1b !important;
   color: #ffffff !important;
   border: none !important;
   border-radius: 8px !important;
@@ -182,8 +187,8 @@ a {
 }
 
 .admin-danger-btn:hover {
-  background-color: #b42318 !important; /* Vermelho mais escuro */
-  box-shadow: 0 6px 12px rgba(217, 45, 32, 0.3) !important;
+  background-color: #7a0000 !important;
+  box-shadow: 0 6px 12px rgba(122, 0, 0, 0.3) !important;
   transform: translateY(-1px) !important;
 }
 

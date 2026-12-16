@@ -1,0 +1,155 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #7a0000 0%, #540000 100%);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7rem 1rem 3rem;
+}
+
+.card {
+  width: 100%;
+  max-width: 452px;
+  padding: 44px 48px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgb(34 0 0 / 24%);
+}
+
+.header {
+  margin-bottom: 36px;
+  text-align: center;
+}
+
+.title {
+  margin: 0 0 6px;
+  color: #6b0000;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 0;
+  color: #555;
+  font-size: 14px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.errorAlert {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fdf2f2;
+  color: #991b1b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.inputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  color: #282828;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid #dedede;
+  border-radius: 5px;
+  outline: none;
+  background: #fff;
+  color: #292929;
+  font-size: 14px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.input::placeholder {
+  color: #9ca3af;
+}
+
+.input:focus {
+  border-color: #9f5a5a;
+  box-shadow: 0 0 0 3px rgb(107 0 0 / 10%);
+}
+
+.fieldError {
+  color: #991b1b;
+  font-size: 12px;
+}
+
+.button {
+  min-height: 52px;
+  margin-top: 0;
+  border: 0;
+  border-radius: 5px;
+  background: #5a0000;
+  box-shadow: 0 4px 8px rgb(0 0 0 / 10%);
+  color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 700;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.button:hover:not(:disabled) {
+  background: #720000;
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.secondaryLink {
+  color: #777;
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.secondaryLink:hover {
+  color: #5a0000;
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .main {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .card {
+    padding: 36px 24px;
+  }
+}
