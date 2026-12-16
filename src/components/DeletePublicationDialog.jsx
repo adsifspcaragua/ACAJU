@@ -6,10 +6,22 @@ import { deleteAdminPublicationAction } from '@/actions/admActions';
 import { mostrarToastSucesso } from '@/components/ToastSucesso';
 
 export default function DeletePublicationDialog({ publication, onClose, onDeleted, onError }) {
+  if (!publication) return null;
+
+  return (
+    <DeletePublicationDialogContent
+      key={publication.id}
+      publication={publication}
+      onClose={onClose}
+      onDeleted={onDeleted}
+      onError={onError}
+    />
+  );
+}
+
+function DeletePublicationDialogContent({ publication, onClose, onDeleted, onError }) {
   const [confirmation, setConfirmation] = useState('');
   const [isPending, startTransition] = useTransition();
-
-  if (!publication) return null;
 
   const canDelete = confirmation === publication.title;
 
